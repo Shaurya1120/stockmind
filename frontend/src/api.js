@@ -1,5 +1,6 @@
 import axios from 'axios';
 export const api=axios.create({baseURL:import.meta.env.VITE_API_URL || '/api/v1',timeout:20000});
+export const backendConfigured=!!import.meta.env.VITE_API_URL || !location.hostname.endsWith('.vercel.app');
 let token=sessionStorage.getItem('stockmind.token');
 export function setToken(value){token=value;if(value)sessionStorage.setItem('stockmind.token',value);else sessionStorage.removeItem('stockmind.token');}
 export function getToken(){return token;}

@@ -6,7 +6,7 @@ import {BrowserRouter,Routes,Route,Link,Navigate,useNavigate,useParams} from 're
 import {motion,AnimatePresence,useReducedMotion} from 'framer-motion';
 import {Activity,ArrowDownRight,ArrowRight,BarChart3,Bell,Boxes,Check,ChevronDown,ChevronRight,ClipboardList,Command,Factory,Layers3,LayoutDashboard,LogOut,Menu,Package,PackageCheck,Plus,RefreshCw,Search,ShieldCheck,Sparkles,Truck,Warehouse,Waypoints,X, Zap} from 'lucide-react';
 import {ResponsiveContainer,AreaChart,Area,CartesianGrid,XAxis,YAxis,Tooltip} from 'recharts';
-import {api,setToken,getToken,errorText} from './api';
+import {api,setToken,getToken,errorText,backendConfigured} from './api';
 import './style.css';
 
 const modules=[
@@ -63,6 +63,7 @@ function Login({close,success}){
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   async function submit(e){e.preventDefault();setBusy(true);setError('');try{const {data}=await api.post('/auth/login',{email,password});setToken(data.token);success(data);}catch(e){setError(errorText(e));}finally{setBusy(false);}}
   const [register,setRegister]=useState(false);
+  if(!backendConfigured)return <Modal title="Workspace connection" close={close}><p>The public workspace is awaiting its backend connection. Sign-in will be available when the API is configured.</p><button className="dark full" onClick={close}>Close</button></Modal>;
   async function registerWorkspace(e){e.preventDefault();let f=Object.fromEntries(new FormData(e.target));try{await api.post('/auth/register',f);setEmail(f.email);setPassword('');setRegister(false);setError('Workspace created. Sign in to continue.');}catch(e){setError(errorText(e));}}
   if(register)return <Modal title="Create workspace" close={close}><form onSubmit={registerWorkspace}>{['organization','name','email','password'].map(k=><label key={k}>{label(k)}<input name={k} type={k==='password'?'password':k==='email'?'email':'text'} minLength={k==='password'?12:undefined} required/></label>)}{error&&<p className="error">{error}</p>}<button className="dark full">Create workspace</button><button type="button" className="textbtn" onClick={()=>{setRegister(false);setError('');}}>Back to sign in</button></form></Modal>;
   return <Modal title="Sign in to StockMind" close={close}><p className="muted">Access your supply chain workspace.</p><form onSubmit={submit}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>{error&&<p className="notice">{error}</p>}<button className="dark full" disabled={busy}>{busy?'Signing in…':'Sign in'} <ArrowRight size={17}/></button><button type="button" className="textbtn" onClick={()=>{setRegister(true);setError('');}}>Create a workspace</button></form></Modal>
@@ -277,7 +278,8 @@ function NotificationBell(){
     let live=true;
     const load=()=>api.get('/notifications').then(r=>{if(live){setItems(r.data);setError('');}}).catch(e=>live&&setError(errorText(e)));
     load();
-    const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/notifications');
+    const socketBase=import.meta.env.VITE_WS_URL || (import.meta.env.VITE_API_URL?new URL(import.meta.env.VITE_API_URL).origin.replace(/^http/,'ws'):(location.protocol==='https:'?'wss://':'ws://')+location.host);
+    const ws=new WebSocket(socketBase+'/ws/notifications');
     ws.onopen=()=>ws.send(JSON.stringify({token:getToken()}));
     ws.onmessage=load;
     return()=>{live=false;ws.close();};
