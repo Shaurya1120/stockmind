@@ -85,6 +85,10 @@ Run `mvn -B -ntp test` in backend and `npm run build` in frontend. The MySQL con
 
 ## Deployment
 
+The public frontend is at [StockMind AI](https://stockmind-beta-six.vercel.app). The current deployment displays a connection notice until a hosted API is configured. The source is available at [GitHub](https://github.com/Shaurya1120/stockmind).
+
+For a connected deployment, provision a TLS-enabled MySQL 8 database and deploy the included `render.yaml` Blueprint. Set `DB_URL` to the database JDBC URL, `DB_USER` and `DB_PASSWORD` to its credentials, and use the generated `JWT_SECRET`. Set `FRONTEND_ORIGIN` to the frontend's public origin. After the API is healthy, set `VITE_API_URL` in the Vercel project to `https://<api-host>/api/v1` and redeploy the frontend. Keep database credentials and signing keys in the hosting provider's secret settings. The free Render web service may sleep when idle. Hosting and database charges depend on the chosen plans.
+
 Build the frontend with `npm ci && npm run build` and host the dist directory with SPA fallback. Run the Spring Boot JAR produced by `mvn package` on a Java 17 host connected to managed MySQL. Supply secrets through the host environment, require TLS and restrict database access. Configure the frontend API URL and backend CORS origin. Never enable demo seeding in production.
 
 ## Limitations

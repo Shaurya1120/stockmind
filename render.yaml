@@ -16,7 +16,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://stockmind-beta-six.vercel.app
       - key: GEMINI_API_KEY
         sync: false
       - key: DEMO_SEED
