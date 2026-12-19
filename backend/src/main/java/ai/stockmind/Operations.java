@@ -31,7 +31,7 @@ public class Operations {
         result.put("suppliers",count("SELECT COUNT(*) FROM suppliers WHERE org_id=?",org));
         result.put("sales",db.queryForList("SELECT DATE(created_at) AS day, SUM(total) AS revenue FROM orders WHERE org_id=? AND status IN ('SHIPPED','DELIVERED') AND created_at>=DATE_SUB(CURDATE(),INTERVAL 30 DAY) GROUP BY DATE(created_at) ORDER BY day",org));
         result.put("warehouses",list("warehouses"));
-        result.put("attention",db.queryForList("SELECT p.id,p.name,p.sku,p.threshold_qty,COALESCE(SUM(i.quantity-i.reserved),0) AS available FROM products p LEFT JOIN inventory i ON i.product_id=p.id WHERE p.org_id=? AND p.archived=FALSE GROUP BY p.id,p.name,p.sku,p.threshold_qty HAVING available<=p.threshold_qty ORDER BY available LIMIT 8",org));
+        result.put("attention",db.queryForList("SELECT p.id,p.name,p.sku,p.threshold_qty,COALESCE(SUM(i.quantity-i.reserved),0) AS available FROM products p LEFT JOIN inventory i ON i.product_id=p.id WHERE p.org_id=? AND p.archived=FALSE GROUP BY p.id,p.name,p.sku,p.threshold_qty HAVING COALESCE(SUM(i.quantity-i.reserved),0)<=p.threshold_qty ORDER BY available LIMIT 8",org));
         result.put("activity",db.queryForList("SELECT action,created_at FROM audit_logs WHERE org_id=? ORDER BY id DESC LIMIT 8",org));
         return result;
     }

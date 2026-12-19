@@ -6,12 +6,17 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/stockmind?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${DB_USER:stockmind}
     password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      connection-timeout: 30000
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: none
   flyway:
     enabled: true
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
 server:
   port: ${PORT:8080}
 stockmind:
