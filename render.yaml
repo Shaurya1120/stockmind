@@ -8,10 +8,6 @@ services:
     envVars:
       - key: DB_URL
         sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
       - key: FLYWAY_LOCATIONS
         value: classpath:db/postgresql
       - key: JWT_SECRET

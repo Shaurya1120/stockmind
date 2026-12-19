@@ -87,7 +87,7 @@ Run `mvn -B -ntp test` in backend and `npm run build` in frontend. The MySQL con
 
 ### Single Render service
 
-The root `Dockerfile` builds the React app into the Spring Boot JAR. The `render.yaml` Blueprint deploys both under one Render URL, including API and WebSocket routes. Create a Neon or Supabase PostgreSQL database and set `DB_URL` to its TLS-enabled JDBC URL, `DB_USER` to its user and `DB_PASSWORD` to its password in Render. For example, use `jdbc:postgresql://HOST/DBNAME?sslmode=require`. Render generates `JWT_SECRET`. The frontend uses same-origin API requests and the service's external URL for WebSocket origin checks. Keep `DEMO_SEED` disabled in production. Set `GEMINI_API_KEY` in Render to enable Copilot.
+The root `Dockerfile` builds the React app into the Spring Boot JAR. The `render.yaml` Blueprint deploys both under one Render URL, including API and WebSocket routes. Set `DB_URL` in Render to the Neon PostgreSQL connection URI. Alternatively, use a TLS-enabled JDBC URL with `DB_USER` and `DB_PASSWORD`. Render generates `JWT_SECRET`. The frontend uses same-origin API requests and the service's external URL for WebSocket origin checks. Keep `DEMO_SEED` disabled in production. Set `GEMINI_API_KEY` in Render to enable Copilot.
 
 Render's free web services have ephemeral filesystems and can sleep when idle. The Render Blueprint selects PostgreSQL migrations. Local Compose continues to use MySQL. Paid hosting requires your approval. The PostgreSQL deployment requires live integration verification.
 
