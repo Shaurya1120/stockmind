@@ -19,4 +19,4 @@ stockmind:
   demo: ${DEMO_SEED:false}
   gemini-key: ${GEMINI_API_KEY:}
   gemini-model: ${GEMINI_MODEL:gemini-2.5-flash}
-  origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  origin: ${FRONTEND_ORIGIN:${RENDER_EXTERNAL_URL:http://localhost:5173}}

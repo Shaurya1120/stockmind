@@ -62,7 +62,7 @@ public class SecurityConfig {
             }
         };
         return http.csrf(c -> c.disable()).cors(c -> {}).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll().requestMatchers("/api/v1/auth/login","/api/v1/auth/register","/api/v1/health","/ws/notifications","/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html").permitAll().anyRequest().authenticated())
+            .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll().requestMatchers("/","/index.html","/assets/**","/images/**","/app/**","/api/v1/auth/login","/api/v1/auth/register","/api/v1/health","/ws/notifications","/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html").permitAll().anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> res.sendError(401)))
             .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class).build();
     }

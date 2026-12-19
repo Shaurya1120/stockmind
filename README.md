@@ -85,6 +85,12 @@ Run `mvn -B -ntp test` in backend and `npm run build` in frontend. The MySQL con
 
 ## Deployment
 
+### Single Render service
+
+The root `Dockerfile` builds the React app into the Spring Boot JAR. The `render.yaml` Blueprint deploys both under one Render URL, including API and WebSocket routes. Connect a persistent MySQL 8 database by setting `DB_URL`, `DB_USER`, and `DB_PASSWORD` in Render. Render generates `JWT_SECRET`. The frontend uses same-origin API requests and the service's external URL for WebSocket origin checks. Keep `DEMO_SEED` disabled in production.
+
+Render's free web services have ephemeral filesystems and can sleep when idle. A separate persistent MySQL service is required. Paid hosting requires your approval.
+
 The public frontend is at [StockMind AI](https://stockmind-beta-six.vercel.app). The current deployment displays a connection notice until a hosted API is configured. The source is available at [GitHub](https://github.com/Shaurya1120/stockmind).
 
 For a connected deployment, provision a TLS-enabled MySQL 8 database and deploy the included `render.yaml` Blueprint. Set `DB_URL` to the database JDBC URL, `DB_USER` and `DB_PASSWORD` to its credentials, and use the generated `JWT_SECRET`. Set `FRONTEND_ORIGIN` to the frontend's public origin. After the API is healthy, set `VITE_API_URL` in the Vercel project to `https://<api-host>/api/v1` and redeploy the frontend. Keep database credentials and signing keys in the hosting provider's secret settings. The free Render web service may sleep when idle. Hosting and database charges depend on the chosen plans.

@@ -1,8 +1,7 @@
 services:
   - type: web
-    name: stockmind-api
+    name: stockmind
     runtime: docker
-    rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /api/v1/health
@@ -15,8 +14,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_ORIGIN
-        value: https://stockmind-beta-six.vercel.app
       - key: GEMINI_API_KEY
         sync: false
       - key: DEMO_SEED
