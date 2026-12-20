@@ -90,11 +90,11 @@ function CommandNetwork({warehouses}){
   const locations=warehouses.slice(0,5);
   const current=locations.find(w=>w.id===selected)||locations[0];
   const positions=[[235,112],[105,165],[355,161],[168,55],[377,58]];
-  const contours=Array.from({length:23},(_,i)=>{
-    const rx=28+i*13,ry=13+i*5.1;
+  const contours=[...Array.from({length:13},(_,i)=>[118,142,12+i*10,7+i*5.8,i]),
+    ...Array.from({length:9},(_,i)=>[365,34,14+i*11,7+i*5.1,i+4])].map(([cx,cy,rx,ry,i])=>{
     return Array.from({length:81},(_,j)=>{
-      const a=j*Math.PI/40,wave=1+.08*Math.sin(a*3+i*.14)+.04*Math.cos(a*5);
-      return `${j?'L':'M'} ${242+Math.cos(a)*rx*wave} ${116+Math.sin(a)*ry*wave}`;
+      const a=j*Math.PI/40,wave=1+.16*Math.sin(a*3+i*.09)+.08*Math.cos(a*5+i*.12);
+      return `${j?'L':'M'} ${cx+Math.cos(a)*rx*wave} ${cy+Math.sin(a)*ry*wave}`;
     }).join(' ')+' Z';
   });
   return <div className="sm-command-network">
@@ -102,7 +102,7 @@ function CommandNetwork({warehouses}){
     <svg viewBox="0 0 480 215" role="group" aria-label="Warehouse locations, shown schematically">
       <defs><pattern id="command-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#6d9989" strokeWidth=".6" opacity=".35"/></pattern></defs>
       <rect width="480" height="215" fill="url(#command-grid)"/>
-      <g fill="none" stroke="#79aa94" strokeWidth=".85" opacity=".55">{contours.map((d,i)=><path key={i} d={d}/>)}</g>
+      <g fill="none" stroke="#79aa94" strokeWidth=".85" opacity=".32">{contours.map((d,i)=><path key={i} d={d}/>)}</g>
       <path d="M 12 18 h 16 M 20 10 v 16 M 452 190 h 16 M 460 182 v 16" stroke="#a0c6a6" opacity=".65"/>
       {locations.map((w,i)=>{
         const [x,y]=positions[i],active=current?.id===w.id;
@@ -127,11 +127,11 @@ export function DashboardVisual({data,refresh}){
   return <div className="sm-desk">
     <div className="sm-title-row sm-executive-title"><div><span className="sm-kicker">Executive workspace</span><h1>Command center</h1></div><button className="sm-button" onClick={refresh}><Activity size={16}/> Refresh data</button></div>
     <section className="sm-command-hero sm-command-feature">
-      <CommandNetwork warehouses={warehouses}/>
       <div className="sm-hero-copy"><span className="sm-hero-tag"><span/> Supply chain intelligence</span><h2>Supply chain command</h2><p>Your operational network, inventory signals and fulfillment activity in one view.</p>
         <div className="sm-hero-actions"><Link to="/app/forecast" className="sm-hero-link">Explore demand outlook <ArrowRight size={16}/></Link>
         <Link to="/app/warehouses" className="sm-hero-secondary"><Warehouse size={16}/> {num(warehouses.length)} locations</Link></div>
       </div>
+      <CommandNetwork warehouses={warehouses}/>
     </section>
     <div className="sm-section-heading"><div><span className="sm-kicker">Workspace metrics</span><h3>Operational overview</h3></div><span>Current workspace</span></div>
     <div className="sm-stats">
