@@ -45,14 +45,14 @@ function prepareBefore(){
 }
 const vite=path.join(frontend,'node_modules','vite','bin','vite.js');
 const servers=[];
-function start(cwd,port){const p=spawn(process.execPath,[vite,'--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd,stdio:'ignore'});servers.push(p);}
+function start(cwd,port){const p=spawn(process.execPath,[vite,'--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd,stdio:['ignore','ignore','inherit']});servers.push(p);}
 async function ready(port){for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:'+port)).ok)return;}catch{}await new Promise(r=>setTimeout(r,300));}throw Error('Vite did not start on '+port);}
 async function main(){
-  prepareBefore();fs.mkdirSync(output,{recursive:true});start(frontend,5178);start(before,5179);await Promise.all([ready(5178),ready(5179)]);
+  prepareBefore();fs.mkdirSync(output,{recursive:true});start(frontend,5188);start(before,5189);await Promise.all([ready(5188),ready(5189)]);
   const browser=await chromium.launch({executablePath:chrome,headless:true});
   const failures=[];
   try{
-    for(const [version,port] of [['before',5179],['after',5178]]){
+    for(const [version,port] of [['before',5189],['after',5188]].filter(([v])=>!process.env.VISUAL_VERSION||v===process.env.VISUAL_VERSION)){
       const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
       page.on('pageerror',e=>failures.push(version+': '+e.message));
       await page.route('**/api/v1/**',async route=>{
@@ -62,6 +62,8 @@ async function main(){
       await page.routeWebSocket('**/ws/notifications',ws=>{});
       const base='http://127.0.0.1:'+port;
       await page.goto(base);
+      try{await page.getByRole('button',{name:'Sign in',exact:true}).first().waitFor({timeout:20000});}
+      catch(e){console.error(version,'page content:',await page.locator('body').innerText());console.error('page errors:',failures);throw e;}
       await page.waitForTimeout(700);
       await page.screenshot({path:path.join(output,version+'-landing.png'),animations:'disabled'});
       await page.getByRole('button',{name:'Sign in',exact:true}).first().click();
