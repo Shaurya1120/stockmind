@@ -10,18 +10,18 @@ A shop shows ten headsets on a shelf. Two salespeople each promise eight to diff
 
 ## Five-minute walkthrough
 
-Sign in as an admin and choose **Settings → Profile → Open demo workspace**. Allow time for a cold start before the interview. Use a fresh demo for the first run. Reopening preserves your changes.
+Sign in as an admin and choose **Team & Settings → Profile → Open demo workspace**. Allow time for a cold start before the interview. Use a fresh demo for the first run. Reopening preserves your changes.
 
 | Time | Show and explain |
 |---|---|
 | 0:00 | Dashboard. Point to product count, stock at cost, active orders and products at or below threshold. Identify the fictional workspace. |
 | 0:30 | Inventory. Open Wireless Headphones Lite and note availability at Mumbai. Show the warehouse breakdown and close the drawer. |
-| 1:00 | Orders → Create order. Select a customer, Mumbai Distribution and one Wireless Headphones Lite. Confirm. Revisit Inventory and show that one unit is reserved. |
+| 1:00 | Orders → Create order. Select a customer, Mumbai Distribution and one Wireless Headphones Lite. Enter more than available to show validation, then choose one. Review and confirm. Revisit Inventory and show that one unit is reserved. |
 | 1:40 | Demand & Insights. Select a product and warehouse. Solid history uses shipped and delivered orders. The dashed projection is a daily average. A confirmation alone will not raise sales. |
 | 2:10 | Restock Recommendations. Read the calculation for a pending product such as Microphone. Select Approve draft. This creates a purchase awaiting a second decision. |
-| 2:40 | Open Purchase Orders. On the new row choose Approved, Sent, Accepted, In Transit and Received in sequence. Pause after each update. These simulate the supplier steps as admin. Check the received product in Inventory. |
+| 2:40 | In Suppliers, compare prices for that product. Open Supplier Selection Preferences and explain how price and delivery speed affect the score. Open Purchase Orders. On the new row choose Approve, Send order, Accept, Dispatch and Receive stock in sequence. Pause after each update. These simulate the supplier steps as admin. Check the received product in Inventory. |
 | 3:45 | AI Assistant. Ask “Which products are running low?” Explain whether the response is database-only or includes Gemini. Never present the fallback as generated text. |
-| 4:20 | Settings → Stock Ledger. Find Purchase # and the positive change. Activity History records confirmation even though a physical order deduction waits until shipping. Exit demo from Profile. |
+| 4:20 | Stock History. Find Purchase # and the positive change. Activity History records confirmation even though a physical order deduction waits until shipping. Exit demo from Profile. |
 
 If all suggestions have been reviewed, pick a product with quotes and no open purchase. Adjust stock in the ledger with a clear reason, respecting reservations. Run a stock scan. The scan skips existing pending suggestions and open purchases.
 
@@ -40,7 +40,7 @@ flowchart TD
   Monitor[Hourly stock check] --> Forecast
 ```
 
-- `frontend/src/main.jsx` contains routes, login, profile, record forms and actions. `WorkspaceFrame.jsx` groups old URLs into eight navigation entries. `api.js` adds the bearer token and handles timeouts and session expiry.
+- `frontend/src/main.jsx` contains routes, login, profile, record forms and actions. `WorkspaceFrame.jsx` groups old URLs into ten navigation entries. `api.js` adds the bearer token and handles timeouts and session expiry.
 - `DeskVisuals.jsx` renders KPI values, product drawers and warehouse capacity. `IntelligenceDesks.jsx` renders Recharts projections and the conversation. Framer Motion handles transitions. Vite builds static files for Vercel.
 - Under `backend/src/main/java/ai/stockmind`, `SecurityConfig.java` validates JWTs and loads current user roles. `AuthController.java` handles registration, sessions and switching to a demo. `DemoSeed.java` creates private records once per owner.
 - `OperationsController.java` maps HTTP requests to `Operations.java`. Spring validation rejects invalid inputs. JDBC gives explicit control over SQL and locks. The JPA `ProductRepository` saves new products. `ApiErrors.java` maps validation and integrity failures to HTTP problem details.
@@ -80,7 +80,7 @@ All paths start with `/api/v1`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/register`, `/auth/login`, `/auth/demo` | Create organization, obtain token, open private demo |
+| POST | `/auth/register`, `/auth/login`, `/auth/demo`, `/auth/demo/reset` | Create organization, obtain token, open a private demo or reset its sample records |
 | GET | `/auth/me`, `/health` | Session identity and database reachability |
 | GET | `/dashboard`, `/records/{module}` | Aggregate data and module records |
 | GET | `/inventory/by-warehouse`, `/details/{kind}/{id}` | Warehouse balances and contextual history |

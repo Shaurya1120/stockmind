@@ -16,9 +16,9 @@ An electronics distributor can buy from suppliers, track stock by warehouse, res
 
 ## Try a private demo
 
-Choose **Sign in → Create a workspace** or sign in with an existing admin account. Go to **Settings → Profile → Open demo workspace**. A separate organization stores fictional records for that admin. Allow extra time for the first request on a sleeping server. Settings → Exit demo restores your original session if it is still valid.
+Choose **Sign in → Create a workspace** or sign in with an existing admin account. Go to **Team & Settings → Profile → Open demo workspace**. A separate organization stores fictional records for that admin. Allow extra time for the first request on a sleeping server. Team & Settings → Exit demo restores your original session if it is still valid.
 
-Northstar starts with 20 electronics products, 3 warehouses, 5 suppliers, 10 customers, 60 orders spanning 75 days, 10 purchases and 4 transfers. Opening it again keeps changes. The history stays dated to initialization and will age out of the 30-day charts. A new admin can start a separate demonstration. No shared demo password or startup seed flag is needed. Upgrades leave previously seeded accounts intact. Review access to any legacy demo accounts before public use.
+Northstar starts with 20 electronics products, 3 warehouses, 5 suppliers, 10 customers, 60 orders spanning 75 days, 10 purchases and 4 transfers. Opening it again keeps changes. The demo owner can choose **Team & Settings → Reset demo → Reset fictional data** to restore fresh records. Reset retains team logins and is blocked if a supplier login is linked. Normal organizations cannot reset through this endpoint. The history stays dated to initialization and will age out of the 30-day charts. A new admin can start a separate demonstration. No shared demo password or startup seed flag is needed. Upgrades leave previously seeded accounts intact. Review access to any legacy demo accounts before public use.
 
 ## Architecture
 

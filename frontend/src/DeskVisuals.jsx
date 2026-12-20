@@ -56,7 +56,7 @@ export function DashboardVisual({user,Photo,data:d,refresh}){
   return <>
     <section className="welcome"><div><small>{user.demo?'NORTHSTAR ELECTRONICS  /  FICTIONAL DEMO':'BUSINESS OVERVIEW'}</small>
       <h1>Welcome back, {user.name.split(' ')[0]}</h1>
-      <Link to="/app/recommendations">{d.lowStock} low-stock products · {d.pending} purchases awaiting approval <ArrowRight size={15}/></Link></div>
+      <Link to="/app/recommendations">{d.lowStock} products running low · {d.pending} purchases to review <ArrowRight size={15}/></Link></div>
       <button aria-label="Refresh dashboard" onClick={refresh}><Activity size={17}/></button></section>
     <QuickStart data={d} user={user}/>
     <Metrics items={[[ 'Total products',d.productCount,Boxes,'#2563eb'],['Inventory value',d.inventoryValue,Layers3,'#087f70',true],['Pending orders',d.orderStages.filter(x=>['CONFIRMED','PROCESSING'].includes(x.status)).reduce((n,x)=>n+Number(x.count),0),Truck,'#7651ca'],['Low stock products',d.lowStock,Activity,'#d97706']]}/>
@@ -116,8 +116,8 @@ export function DeskVisual({module,rows,user,open}){
   if(module==='recommendations')return <section className="sm-panel"><PanelHead eyebrow="Rule-based · Current stock" title="Why restock?"/>
     {rows.filter(r=>r.status==='PENDING').map(r=>{
       const p=forecast.find(p=>p.id===r.product_id);
-      return <button className="notice" onClick={()=>open(r)} key={r.id}>{r.product} · {p?Math.ceil(p.sold30/30*p.lead_days)+' expected over '+p.lead_days+' days + '+p.threshold_qty+' safety − '+p.available+' available − '+p.incoming+' incoming = '+p.reorder+' needed now':'Check forecast'} · Proposed {r.quantity} →</button>
-    })}<Link className="sm-inline" to="/app/forecast">View demand calculation →</Link></section>
+      return <button className="notice" onClick={()=>open(r)} key={r.id}><strong>{r.product}</strong> {p?p.available+' available · '+p.threshold_qty+' minimum · '+p.incoming+' on the way · '+p.reorder+' needed now':'See forecast'} · Suggested purchase {r.quantity} →</button>
+    })}<Link className="sm-inline" to="/app/forecast">How is this calculated? →</Link></section>
   if(module==='automation')return <section className="sm-panel"><PanelHead title="Restock reminders"/>
     <div className="sm-workflow">{[[Clock,'Check stock'],[Boxes,'Detect shortage'],[BarChart3,'Suggest restock'],[ShieldCheck,'Human approval']].map(([Icon,t],i)=><React.Fragment key={t}>{i>0&&<ArrowRight size={17}/>}<div><Icon size={19}/><strong>{t}</strong></div></React.Fragment>)}</div>
     <p className="sm-empty">When demand and your minimum stock exceed available and incoming units, suggest a purchase for review.</p></section>;
@@ -158,12 +158,12 @@ export function RecordDrawer({record,module,close,actions=[],locations=[]}){
   return <AnimatePresence>{record&&<motion.div className="sm-drawer-back" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onMouseDown={close}>
     <motion.aside role="dialog" aria-modal="true" aria-label="Record details" className="sm-drawer" initial={{x:30}} animate={{x:0}} onMouseDown={e=>e.stopPropagation()}>
       <div className="sm-panel-head"><div><span className="sm-kicker">Details</span><h3>{record.name||record.product||record.customer||title(module)}</h3></div><button className="sm-button" onClick={close} aria-label="Close details"><X size={18}/></button></div>
-      <div className="sm-detail-list">{Object.entries(record).filter(([k])=>!['id','image_url','product_id'].includes(k)).map(([k,v])=><div key={k}><span>{displayKey(k)||title(k)}</span><strong>{k==='actor'&&String(v).endsWith('@demo.invalid')?'Demo admin':k==='action'?describe(v):k==='status'?title(v):k.endsWith('_at')&&v?String(v).slice(0,16).replace('T',' '):String(v??'—')}</strong></div>)}</div>
+      <div className="sm-detail-list">{Object.entries(record).filter(([k])=>!['id','image_url','product_id'].includes(k)).map(([k,v])=><div key={k}><span>{displayKey(k)||title(k)}</span><strong>{k==='email'&&String(v).endsWith('@demo.invalid')?'Demo admin':k==='actor'&&String(v).endsWith('@demo.invalid')?'Demo admin':k==='action'?describe(v):k==='status'?title(v):k.endsWith('_at')&&v?String(v).slice(0,16).replace('T',' '):String(v??'—')}</strong></div>)}</div>
       {module==='orders'&&<div className="sm-detail-section"><span className="sm-kicker">Order progress</span><div className="sm-detail-timeline">{['CONFIRMED','PROCESSING','SHIPPED','DELIVERED'].map(s=><span className={record.status===s?'current':''} key={s}>{title(s)}</span>)}</div></div>}
       {['orders','customers'].includes(module)&&<div className="sm-detail-section"><span className="sm-kicker">{module==='orders'?'Order items':'Recent orders'}</span>
         {error?<p className="sm-error">{error}</p>:!related?<div className="sm-skeleton"/>:!related.length?<p className="sm-empty">No related records.</p>:related.map((r,i)=><div className="sm-related-row" key={r.id||r.sku||i}><Package size={16}/><div><strong>{r.name||'Order #'+r.id}</strong><small>{module==='orders'?r.quantity+' units · '+money(r.unit_price):title(r.status)+' · '+money(r.total)}</small></div></div>)}
       </div>}
-      {module==='warehouses'&&<><h4>Products stored here</h4>{locations.filter(l=>l.warehouse_id===record.id&&l.quantity>0).map(l=><p key={l.product_id}>{l.product} · {l.available} available · {l.reserved} reserved</p>)}{!locations.length&&<Link to="/app/products">Check inventory →</Link>}</>}
+      {module==='warehouses'&&<><h4>Products stored here</h4>{locations.filter(l=>l.warehouse_id===record.id&&l.quantity>0).map(l=><p key={l.product_id}>{l.product} · {l.available} available · {l.reserved} reserved</p>)}{!locations.some(l=>l.warehouse_id===record.id&&l.quantity>0)&&<Link to="/app/products">Check stock in Inventory →</Link>}</>}
       {module==='products'&&<><Link className="sm-inline" to={'/app/movements?name='+encodeURIComponent(record.name)}>View stock history →</Link><h4>Available by warehouse</h4>{locations.filter(l=>l.product_id===record.id).map(l=><p key={l.warehouse_id}>{l.warehouse} · {l.available} available · {l.reserved} reserved</p>)}</>}
       {error&&module!=='orders'&&<p>{error}</p>}
       {!!extra.length&&<><h4>{{orders:'Order history',products:'Recent movements',suppliers:'Product quotations'}[module]}</h4>{extra.map((r,i)=><p key={i}>{r.action?describe(r.action):r.name} · {r.reason?r.reason+' ('+r.delta_qty+') ':''}{r.created_at?String(r.created_at).slice(0,16).replace('T',' '):money(r.cost)+' · min '+r.min_qty}</p>)}</>}

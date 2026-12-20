@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Award,ShoppingBag,ArrowRight,Check} from 'lucide-react';
+import {Award,ArrowRight} from 'lucide-react';
 import {api,errorText} from './api';
 
 const format=n=>Number(n).toLocaleString('en-IN',{style:'currency',currency:'INR'});
@@ -38,7 +38,7 @@ export function SupplierComparison({admin}){
     }catch(e){setError(errorText(e))}finally{setBusy(false)}
   }
   const best=scores?.[0];
-  const reasons=best?Object.keys(defaults).filter(k=>weights?.[k]>0).map(k=>{
+  const reasons=best&&!scores.some((s,i)=>i>0&&s.score===best.score)?Object.keys(defaults).filter(k=>weights?.[k]>0).map(k=>{
     const field=k==='lead'?'lead_days':k;
     const values=scores.map(s=>+s[field]);
     if(Math.min(...values)===Math.max(...values))return '';
