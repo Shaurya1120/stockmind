@@ -50,7 +50,7 @@ function Blueprint({module,label}){
 
 export function WorkspaceEmpty({module,canEdit,onAdd}){
   const c=content[module],Icon=c.icon;
-  return <section className="sm-workspace-empty">
+  return <section className={'sm-workspace-empty sm-empty-'+module}>
     <div className="sm-empty-copy">
       <span className="sm-empty-icon"><Icon size={21}/></span>
       <span className="sm-kicker">{c.eyebrow}</span>

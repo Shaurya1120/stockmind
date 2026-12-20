@@ -14,6 +14,7 @@ import {WorkspaceEmpty} from './WorkspaceEmpty';
 import './style.css';
 import './desks.css';
 import './editorial.css';
+import './signature.css';
 
 const modules=[
   ['overview','Command center',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],

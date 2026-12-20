@@ -85,15 +85,40 @@ function TrendLine({values=[],color='#18866c'}){
   const points=values.map((v,i)=>[3+i*88/(values.length-1),27-(v-min)*23/range].join(',')).join(' ');
   return <svg className="sm-trend-line" viewBox="0 0 94 32" aria-hidden="true"><polyline points={points} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
-function NetworkPulse({warehouses}){
-  const locations=warehouses.slice(0,3);
-  return <div className="sm-network-pulse">
-    <div className="sm-pulse-head"><span><i/> Network pulse</span><Warehouse size={16}/></div>
-    {locations.length?locations.map(w=><Link to="/app/warehouses" key={w.id} className="sm-pulse-location">
-      <span><strong>{w.name}</strong><small>{num(w.used)} / {num(w.capacity)} units</small></span>
-      <b>{pct(w.used,w.capacity)}%</b><i><em style={{width:Math.min(100,pct(w.used,w.capacity))+'%'}}/></i>
-    </Link>):<p>No locations yet.</p>}
-    <Link to="/app/warehouses" className="sm-pulse-link">Explore warehouse network <ArrowRight size={13}/></Link>
+function CommandNetwork({warehouses}){
+  const [selected,setSelected]=useState(null);
+  const locations=warehouses.slice(0,5);
+  const current=locations.find(w=>w.id===selected)||locations[0];
+  const positions=[[235,112],[105,165],[355,161],[168,55],[377,58]];
+  const contours=Array.from({length:23},(_,i)=>{
+    const rx=28+i*13,ry=13+i*5.1;
+    return Array.from({length:81},(_,j)=>{
+      const a=j*Math.PI/40,wave=1+.08*Math.sin(a*3+i*.14)+.04*Math.cos(a*5);
+      return `${j?'L':'M'} ${242+Math.cos(a)*rx*wave} ${116+Math.sin(a)*ry*wave}`;
+    }).join(' ')+' Z';
+  });
+  return <div className="sm-command-network">
+    <div className="sm-map-heading"><span><i/> Location network</span><small>Schematic</small></div>
+    <svg viewBox="0 0 480 215" role="group" aria-label="Warehouse locations, shown schematically">
+      <defs><pattern id="command-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#6d9989" strokeWidth=".6" opacity=".35"/></pattern></defs>
+      <rect width="480" height="215" fill="url(#command-grid)"/>
+      <g fill="none" stroke="#79aa94" strokeWidth=".85" opacity=".55">{contours.map((d,i)=><path key={i} d={d}/>)}</g>
+      <path d="M 12 18 h 16 M 20 10 v 16 M 452 190 h 16 M 460 182 v 16" stroke="#a0c6a6" opacity=".65"/>
+      {locations.map((w,i)=>{
+        const [x,y]=positions[i],active=current?.id===w.id;
+        return <g key={w.id} role="button" tabIndex={0} aria-label={`Select ${w.name}`} aria-pressed={active}
+          onClick={()=>setSelected(w.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(w.id);}}} className="sm-map-node">
+          <circle cx={x} cy={y} r="16" fill="#b6ee72" opacity={active ? .18 : .08}/>
+          <circle cx={x} cy={y} r="10" fill="#173d35" stroke={active?'#c8f169':'#8bbda5'} strokeWidth="1.5"/>
+          <path d={`M ${x-5} ${y+3} v -6 l 5 -3 5 3 v 6 h -10 m 3 0 v -4 h 4 v 4`} fill="none" stroke={active?'#d5f582':'#b5d8c0'} strokeWidth="1.2"/>
+        </g>;
+      })}
+      {!locations.length&&<g transform="translate(242 116)" fill="none" stroke="#b6e589"><circle r="13" opacity=".7"/><path d="M-5 0 H5 M0 -5 V5"/></g>}
+    </svg>
+    <div className="sm-map-footer">
+      {current?<><div><strong>{current.name}</strong><small>{num(current.used)} / {num(current.capacity)} units</small></div><b>{pct(current.used,current.capacity)}%</b></>:
+        <><div><strong>No locations yet</strong><small>Add a warehouse to map your network</small></div><Link to="/app/warehouses" aria-label="Open warehouses"><ArrowRight size={17}/></Link></>}
+    </div>
   </div>;
 }
 export function DashboardVisual({data,refresh}){
@@ -101,12 +126,14 @@ export function DashboardVisual({data,refresh}){
   const orderStages=data.orderStages||[];
   return <div className="sm-desk">
     <div className="sm-title-row sm-executive-title"><div><span className="sm-kicker">Executive workspace</span><h1>Command center</h1></div><button className="sm-button" onClick={refresh}><Activity size={16}/> Refresh data</button></div>
-    <section className="sm-command-hero">
+    <section className="sm-command-hero sm-command-feature">
+      <CommandNetwork warehouses={warehouses}/>
       <div className="sm-hero-copy"><span className="sm-hero-tag"><span/> Supply chain intelligence</span><h2>Supply chain command</h2><p>Your operational network, inventory signals and fulfillment activity in one view.</p>
-        <Link to="/app/forecast" className="sm-hero-link">Explore demand outlook <ArrowRight size={16}/></Link>
+        <div className="sm-hero-actions"><Link to="/app/forecast" className="sm-hero-link">Explore demand outlook <ArrowRight size={16}/></Link>
+        <Link to="/app/warehouses" className="sm-hero-secondary"><Warehouse size={16}/> {num(warehouses.length)} locations</Link></div>
       </div>
-      <NetworkPulse warehouses={warehouses}/>
     </section>
+    <div className="sm-section-heading"><div><span className="sm-kicker">Workspace metrics</span><h3>Operational overview</h3></div><span>Current workspace</span></div>
     <div className="sm-stats">
       <Stat icon={Boxes} label="Inventory value" value={money(data.inventoryValue)} foot={warehouses.length+' warehouse locations'}/>
       <div className="sm-metric-with-trend"><Stat icon={BarChart3} label="Revenue" value={money(data.revenue)} foot="Shipped and delivered" tone="blue"/><TrendLine values={sales.map(s=>Number(s.revenue)||0)} color="#3975e8"/></div>
