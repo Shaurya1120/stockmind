@@ -10,6 +10,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import static ai.stockmind.SecurityConfig.*;
@@ -37,6 +39,21 @@ public class Intelligence {
         if(rows.isEmpty()) return new Weights(.4,.25,.2,.15);
         var r=rows.get(0);
         return new Weights(((Number)r.get("cost_weight")).doubleValue(),((Number)r.get("lead_weight")).doubleValue(),((Number)r.get("reliability_weight")).doubleValue(),((Number)r.get("fulfillment_weight")).doubleValue());
+    }
+    public List<Map<String,Object>> history(long org,Long product,Long warehouse) {
+        if(product!=null) ops.owned("products",product);
+        if(warehouse!=null) ops.owned("warehouses",warehouse);
+        String sql="""
+            SELECT DATE(o.created_at) AS day, SUM(oi.quantity) AS units
+            FROM order_items oi JOIN orders o ON o.id=oi.order_id
+            WHERE o.org_id=? AND o.status IN ('SHIPPED','DELIVERED') AND o.created_at>=?
+            """;
+        var args=new ArrayList<Object>();
+        args.add(org);
+        args.add(java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(30))));
+        if(product!=null){sql+=" AND oi.product_id=?";args.add(product);}
+        if(warehouse!=null){sql+=" AND o.warehouse_id=?";args.add(warehouse);}
+        return db.queryForList(sql+" GROUP BY DATE(o.created_at) ORDER BY day",args.toArray());
     }
     public void setWeights(Weights w) {
         require("ADMIN");
@@ -130,6 +147,13 @@ public class Intelligence {
             JsonNode result=json.readTree(response.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText());
             if(!result.path("answer").isTextual() || !result.path("evidence").isArray()) throw new IllegalStateException();
             return result;
+        } catch(RestClientResponseException ex) {
+            int status=ex.getStatusCode().value();
+            if(status==429) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Gemini quota exceeded. Please try again later.");
+            if(status==401 || status==403 || status==404) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Check the Gemini API key and model configuration on the backend.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Gemini is currently unavailable.");
+        } catch(ResourceAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,"Gemini did not respond in time. Please retry.");
         } catch(Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Gemini could not return a valid response");
         }

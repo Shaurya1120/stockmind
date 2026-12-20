@@ -13,6 +13,12 @@ public class OperationsController {
     private final Operations ops;
     public OperationsController(Operations ops) { this.ops=ops; }
     @GetMapping("/dashboard") public Object dashboard() { return ops.dashboard(); }
+    @GetMapping("/inventory/by-warehouse") public Object inventoryByWarehouse() {
+        SecurityConfig.require("ADMIN","WAREHOUSE","SALES");
+        return ops.inventoryByWarehouse();
+    }
+    @GetMapping("/orders/{id}/items") public Object orderItems(@PathVariable long id) { return ops.orderItems(id); }
+    @GetMapping("/customers/{id}/orders") public Object customerOrders(@PathVariable long id) { return ops.customerOrders(id); }
     @GetMapping("/records/{module}") public Object records(@PathVariable String module) { return ops.list(module); }
     @PostMapping("/directory/{kind}") public void directory(@PathVariable String kind,@Valid @RequestBody Operations.DirectoryEntry entry) { ops.directory(kind,entry); }
     @PostMapping("/quotes") public void quote(@Valid @RequestBody Operations.Quote q) { ops.quote(q); }

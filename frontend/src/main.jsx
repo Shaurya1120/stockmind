@@ -7,7 +7,11 @@ import {motion,AnimatePresence,useReducedMotion} from 'framer-motion';
 import {Activity,ArrowDownRight,ArrowRight,BarChart3,Bell,Boxes,Check,ChevronDown,ChevronRight,ClipboardList,Command,Factory,Layers3,LayoutDashboard,LogOut,Menu,Package,PackageCheck,Plus,RefreshCw,Search,ShieldCheck,Sparkles,Truck,Warehouse,Waypoints,X, Zap} from 'lucide-react';
 import {ResponsiveContainer,AreaChart,Area,CartesianGrid,XAxis,YAxis,Tooltip} from 'recharts';
 import {api,setToken,getToken,errorText,backendConfigured} from './api';
+import {WorkspaceFrame} from './WorkspaceFrame';
+import {DashboardVisual,DeskVisual,RecordDrawer,InventoryCatalog} from './DeskVisuals';
+import {DemandDesk,CopilotDesk} from './IntelligenceDesks';
 import './style.css';
+import './desks.css';
 
 const modules=[
   ['overview','Command center',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],
@@ -91,14 +95,7 @@ function Dashboard(){
   },[version]);
   if(error)return <div className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></div>;
   if(!data)return <div role="status"><p>Loading command center…</p>{slow&&<><p>The server may be waking up. This can take about a minute.</p><button className="outline" onClick={()=>setVersion(v=>v+1)}>Retry</button></>}</div>;
-  return <>
-    <div className="page-head"><div><div className="eyebrow"><span className="rule"/> WORKSPACE OVERVIEW</div><h1>Command center</h1><p>Your supply chain, at a glance.</p></div><button className="outline" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/> Refresh</button></div>
-    <div className="metrics">{[['Inventory value',money(data.inventoryValue),Boxes],['Revenue',money(data.revenue),BarChart3],['Gross profit',money(data.profit),Activity],['Active orders',data.activeOrders,Truck]].map(([label,value,Icon],i)=><div className={'metric metric'+i} key={label}><Icon size={20}/><span>{label}</span><strong>{value}</strong></div>)}</div>
-    <div className="dashboard-grid"><section className="panel"><div className="panel-title"><div><div className="eyebrow">PERFORMANCE</div><h3>Revenue over time</h3></div><span className="pill">Last 30 days</span></div>{data.sales.length?<Chart data={data.sales}/>:<p>No shipped orders in this period.</p>}</section><NetworkView warehouses={data.warehouses}/></div>
-    <div className="dashboard-grid lower"><section className="panel"><div className="panel-title"><div><div className="eyebrow">ACTION REQUIRED</div><h3>Stock attention</h3></div><Link to="/app/products">Inventory <ArrowRight size={15}/></Link></div>{data.attention.length?data.attention.map(p=><div className="attention-row" key={p.id}><span className="mini-icon"><Package size={18}/></span><div><strong>{p.name}</strong><small>{p.sku}</small></div><span className="warn">{p.available} available</span></div>):<p>No low-stock products.</p>}</section>
-    <section className="panel insight"><div className="eyebrow light"><Sparkles size={16}/> OPERATIONAL SIGNALS</div><h3>Next actions</h3><p>{data.lowStock} products are at or below their reorder threshold.</p><Link className="lime" to="/app/procurement">Review {data.pending} pending purchases <ArrowRight size={16}/></Link></section></div>
-    <section className="panel lower"><div className="panel-title"><div><div className="eyebrow">WORKSPACE HISTORY</div><h3>Recent activity</h3></div>{/* Audit access is restricted to administrators. */}</div>{data.activity.length?data.activity.map((a,i)=><div className="activity-row" key={i}><span className="activity-dot"/><strong>{a.action}</strong><small>{String(a.created_at).replace('T',' ').slice(0,16)}</small></div>):<p>No recent activity.</p>}</section>
-  </>
+  return <DashboardVisual data={data} refresh={()=>setVersion(v=>v+1)}/>;
 }
 const columns={
   products:['name','sku','category','available','price'],warehouses:['name','location','used','capacity'],
@@ -122,12 +119,21 @@ function parseCsv(text){
   return rows;
 }
 function label(s){return s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());}
+const deskLabels={products:'Inventory catalog',warehouses:'Location network',orders:'Fulfillment desk',suppliers:'Supplier intelligence',procurement:'Purchasing desk',transfers:'Distribution network',customers:'Customer directory',recommendations:'Decision support',movements:'Inventory ledger',automation:'Workflow control',users:'Access management',audit:'Workspace history'};
 function ModulePage({module,user}){
   const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState(''),[version,setVersion]=useState(0),[dialog,setDialog]=useState(''),[notice,setNotice]=useState(''),[actionError,setActionError]=useState('');
   const [importItems,setImportItems]=useState([]);
+  const [detail,setDetail]=useState(null),[view,setView]=useState('grid'),[category,setCategory]=useState(''),[warehouse,setWarehouse]=useState(''),[locations,setLocations]=useState([]),[locationError,setLocationError]=useState('');
+  const [ledgerProduct,setLedgerProduct]=useState(''),[ledgerWarehouse,setLedgerWarehouse]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  useEffect(()=>{
+    if(module!=='products')return;
+    let live=true;setLocationError('');
+    api.get('/inventory/by-warehouse',{timeout:90000}).then(r=>live&&setLocations(r.data)).catch(e=>live&&setLocationError(errorText(e)));
+    return()=>{live=false;};
+  },[module,version]);
   const title=modules.find(m=>m[0]===module)?.[1] || label(module);
   useEffect(()=>{let live=true;setRows(null);setError('');setSearch('');api.get('/records/'+module).then(r=>live&&setRows(r.data)).catch(e=>live&&setError(errorText(e)));return()=>{live=false}},[module,version]);
-  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice('Changes saved.');setVersion(v=>v+1);setDialog('');}catch(e){setActionError(errorText(e));}}
+  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice('Changes saved.');setVersion(v=>v+1);setDialog('');setDetail(null);}catch(e){setActionError(errorText(e));}}
   async function download(kind,id){try{const r=await api.get('/documents/'+kind+'/'+id,{responseType:'blob'});const url=URL.createObjectURL(r.data);const a=document.createElement('a');a.href=url;a.download=kind+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setActionError(errorText(e));}}
   function exportCsv(){
     const quote=v=>'"'+String(v??'').replaceAll('"','""').replace(/^[=+@\t\r]/,"'$&")+'"';
@@ -146,10 +152,15 @@ function ModulePage({module,user}){
       setImportItems(items);setDialog('import');
     }catch(e){setActionError(e.message);}
   }
-  const filtered=(rows||[]).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())));
+  const locationNames=[...new Set(locations.map(r=>r.warehouse))];
+  const filtered=(rows||[]).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))
+    .filter(r=>module!=='movements'||((!ledgerProduct||r.product===ledgerProduct)&&(!ledgerWarehouse||r.warehouse===ledgerWarehouse)&&(!from||String(r.created_at).slice(0,10)>=from)&&(!to||String(r.created_at).slice(0,10)<=to)))
+    .filter(r=>module!=='products'||!category||r.category===category)
+    .filter(r=>module!=='products'||!warehouse||locations.some(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse))
+    .map(r=>module==='products'&&warehouse?{...r,available:locations.filter(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse).reduce((n,l)=>n+Number(l.available),0)}:r);
   const cols=columns[module]||[];
   return <>
-    <div className="page-head"><div><div className="eyebrow"><span className="rule"/> OPERATIONS DESK</div><h1>{title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
+    <div className="page-head"><div><div className="eyebrow"><span className="rule"/> {deskLabels[module]||'Operations desk'}</div><h1>{title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
     <div className="actions"><button className="outline" aria-label="Refresh records" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></button>{module==='products'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('product')}><Plus size={17}/> Add product</button>}{module==='orders'&&['ADMIN','SALES'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('order')}><Plus size={17}/> Create order</button>}
     {module==='procurement'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('procurement')}>New purchase</button>}
     {module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('transfers')}>Request transfer</button>}
@@ -162,19 +173,37 @@ function ModulePage({module,user}){
     {module==='recommendations'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>action('/intelligence/scan')}>Run stock scan</button>}</div></div>
     {actionError&&<div className="action-error" role="alert">{actionError}<button onClick={()=>setActionError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
     {notice&&<div className="notice"><Check size={16}/> {notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
-    {module==='warehouses'&&rows&&<div className="warehouse-grid">{rows.map((w,i)=><div className="warehouse-card" key={w.id}><div className="warehouse-art"><IsoWarehouse variant={i}/></div><h3>{w.name}</h3><p>{w.location}</p><div className="capacity"><strong>{Math.round(w.used/w.capacity*100)}%</strong><span>Capacity used</span></div><div className="track"><i style={{width:Math.min(100,w.used/w.capacity*100)+'%'}}/></div></div>)}</div>}
-    {module==='products'&&filtered.length>0&&<div className="product-strip">{filtered.slice(0,4).map(p=><div key={p.id}><ProductPhoto name={p.name}/><strong>{p.name}</strong><small>{p.available} available</small></div>)}</div>}
+    {module==='movements'&&<div className="sm-filter-row sm-ledger-filters">
+      <label>Product<select value={ledgerProduct} onChange={e=>setLedgerProduct(e.target.value)}><option value="">All products</option>{[...new Set((rows||[]).map(r=>r.product))].map(n=><option key={n}>{n}</option>)}</select></label>
+      <label>Warehouse<select value={ledgerWarehouse} onChange={e=>setLedgerWarehouse(e.target.value)}><option value="">All warehouses</option>{[...new Set((rows||[]).map(r=>r.warehouse))].map(n=><option key={n}>{n}</option>)}</select></label>
+      <label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" min={from||undefined} value={to} onChange={e=>setTo(e.target.value)}/></label>
+      <button className="sm-button" onClick={()=>{setLedgerProduct('');setLedgerWarehouse('');setFrom('');setTo('');}}>Clear filters</button>
+    </div>}
+    {rows&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
     {module==='suppliers'&&<SupplierComparison admin={user.role==='ADMIN'}/>}
     {module==='automation'&&<AutomationSettings run={()=>action('/intelligence/scan')}/>}
-    {['orders','procurement','transfers'].includes(module)&&rows&&<StatusBoard module={module} rows={rows}/>}
-    <section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{title} register</h3></div><label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
-    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<p>Loading records…</p>:!filtered.length?<p>No matching records.</p>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}</tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i}>{cols.map(c=><td key={c}>{c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
+
+    <section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{module==='products'?'Product catalog':title+' records'}</h3></div><label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    {module==='products'&&<div className="sm-filter-row">
+      <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set((rows||[]).map(r=>r.category))].map(c=><option key={c}>{c}</option>)}</select></label>
+      <label>Warehouse<select value={warehouse} disabled={!!locationError} onChange={e=>setWarehouse(e.target.value)}><option value="">All warehouses</option>{locationNames.map(n=><option key={n}>{n}</option>)}</select></label>
+      <div className="sm-view-toggle"><button className={view==='grid'?'active':''} onClick={()=>setView('grid')}>Grid</button><button className={view==='table'?'active':''} onClick={()=>setView('table')}>Table</button></div>
+      {locationError&&<small>Warehouse filter unavailable: {locationError}</small>}
+    </div>}
+    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<div className="sm-skeleton" role="status" aria-label="Loading records"/>:module==='products'&&view==='grid'?<InventoryCatalog rows={filtered} Photo={ProductPhoto} open={setDetail}/>:!filtered.length?<p>No matching records.</p>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}<th>Details</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i}>{cols.map(c=><td key={c}>{c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
       {module==='products'&&<td><button className="textbtn" onClick={()=>setDialog('label:'+r.id)}>Label</button>{user.role==='ADMIN'&&!r.archived&&<><button className="textbtn" onClick={()=>setDialog('edit:'+r.id)}>Edit</button><button className="textbtn" onClick={()=>setDialog('archive:'+r.id)}>Archive</button></>}</td>}
       {module==='orders'&&<td><button className="textbtn" onClick={()=>download('invoice',r.id)}>Invoice PDF</button>{['ADMIN','SALES','WAREHOUSE'].includes(user.role)&&(nextOrder[r.status]||[]).map(s=><button className="textbtn" key={s} onClick={()=>action('/orders/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='procurement'&&<td>{user.role!=='SUPPLIER'&&<button className="textbtn" onClick={()=>download('purchase',r.id)}>PDF</button>}{['ADMIN','WAREHOUSE','SUPPLIER'].includes(user.role)&&(user.role==='SUPPLIER'?(r.status==='SENT'?['ACCEPTED','REJECTED']:r.status==='ACCEPTED'?['IN_TRANSIT']:[]):(nextPurchase[r.status]||[])).filter(s=>user.role==='ADMIN'||!['APPROVED','REJECTED'].includes(s)||user.role==='SUPPLIER').map(s=><button className="textbtn" key={s} onClick={()=>action('/procurement/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='transfers'&&<td>{['ADMIN','WAREHOUSE'].includes(user.role)&&(nextTransfer[r.status]||[]).filter(s=>user.role==='ADMIN'||s!=='APPROVED').map(s=><button className="textbtn" key={s} onClick={()=>action('/transfers/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='recommendations'&&<td>{user.role==='ADMIN'&&r.status==='PENDING'&&['APPROVED','REJECTED'].map(s=><button className="textbtn" key={s} onClick={()=>action('/recommendations/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
+      <td><button className="textbtn" onClick={()=>setDetail(r)}>Details</button></td>
     </tr>)}</tbody></table></div>}</section>
+    <RecordDrawer record={detail} module={module} close={()=>setDetail(null)} actions={
+      detail&&module==='products'?[{label:'Barcode / QR',run:()=>{setDetail(null);setDialog('label:'+detail.id);}},...(user.role==='ADMIN'&&!detail.archived?[{label:'Edit product',run:()=>{setDetail(null);setDialog('edit:'+detail.id);}}]:[])]:
+      detail&&module==='orders'?[{label:'Invoice PDF',run:()=>download('invoice',detail.id)},...(['ADMIN','SALES','WAREHOUSE'].includes(user.role)?(nextOrder[detail.status]||[]).map(s=>({label:label(s),run:()=>action('/orders/'+detail.id+'/status',{status:s})})):[])]:
+      detail&&module==='procurement'&&user.role!=='SUPPLIER'?[{label:'Purchase PDF',run:()=>download('purchase',detail.id)},...(['ADMIN','WAREHOUSE'].includes(user.role)?(nextPurchase[detail.status]||[]).filter(s=>user.role==='ADMIN'||!['APPROVED','REJECTED'].includes(s)).map(s=>({label:label(s),run:()=>action('/procurement/'+detail.id+'/status',{status:s})})):[])]:
+      detail&&module==='recommendations'&&user.role==='ADMIN'&&detail.status==='PENDING'?['APPROVED','REJECTED'].map(s=>({label:label(s),run:()=>action('/recommendations/'+detail.id+'/status',{status:s})})):
+      detail&&module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)?(nextTransfer[detail.status]||[]).filter(s=>user.role==='ADMIN'||s!=='APPROVED').map(s=>({label:label(s),run:()=>action('/transfers/'+detail.id+'/status',{status:s})})):[]}/>
     {dialog==='product'&&<Modal title="Add product" close={()=>setDialog('')}><form onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));action('/products',{...f,cost:Number(f.cost),price:Number(f.price),threshold:Number(f.threshold)});}}>
       {['name','category','cost','price','threshold'].map(k=><label key={k}>{label(k)}<input name={k} required type={['cost','price','threshold'].includes(k)?'number':'text'} min="0" step={k==='threshold'?'1':'0.01'}/></label>)}<button className="dark full">Save product</button></form></Modal>}
     {dialog.startsWith('archive:')&&<Modal title="Archive product?" close={()=>setDialog('')}><p>Historical records will be retained.</p><button className="dark" onClick={()=>action('/products/'+dialog.split(':')[1]+'/archive')}>Archive product</button></Modal>}
@@ -298,17 +327,13 @@ function NotificationBell(){
     {open&&<div className="notification-pop"><strong>Notifications</strong>{error?<p>{error}</p>:items.length?items.map(n=><div key={n.id}><p>{n.message}</p><small>{String(n.created_at).slice(0,16)}</small></div>):<p>No notifications yet.</p>}</div>}</div>
 }
 function Workspace({user,logout}){
-  const [menu,setMenu]=useState(false);
   const {module='overview'}=useParams();
   const visible=modules.filter(m=>user.role==='SUPPLIER'?m[0]==='procurement':!['audit','users','automation'].includes(m[0])||user.role==='ADMIN');
   if(user.role==='SUPPLIER'&&module!=='procurement')return <Navigate to="/app/procurement" replace/>;
   if(!modules.some(m=>m[0]===module))return <Navigate to="/app/overview" replace/>;
-  return <div className="workspace"><aside className={menu?'sidebar open':'sidebar'}><Link to="/" className="plain"><Brand/></Link><div className="side-label">WORKSPACE</div>
-    <nav>{visible.map(([key,name,Icon])=><Link key={key} onClick={()=>setMenu(false)} className={module===key?'selected':''} to={'/app/'+key}><Icon size={19}/>{name}</Link>)}</nav>
-    <div className="side-user"><span className="avatar">{user.name?.[0]||'U'}</span><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button onClick={logout} aria-label="Sign out"><LogOut size={17}/></button></div></aside>
-    {menu&&<div className="scrim" onClick={()=>setMenu(false)}/>}
-    <main className="workspace-main"><div className="workspace-bar"><button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle navigation"><Menu size={21}/></button><span>Workspace <ChevronRight size={14}/> {modules.find(m=>m[0]===module)?.[1]}</span><div className="bar-end"><span className="live"><i/> Connected workspace</span>{user.role!=='SUPPLIER'&&<NotificationBell/>}</div></div>
-    <div className="workspace-content"><AnimatePresence mode="wait"><motion.div key={module} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.18}}>{module==='overview'?<Dashboard/>:module==='forecast'?<Forecast/>:module==='copilot'?<Copilot/>:<ModulePage module={module} user={user}/>}</motion.div></AnimatePresence></div></main></div>
+  return <WorkspaceFrame modules={modules} visible={visible} module={module} user={user} logout={logout} notifications={user.role!=='SUPPLIER'?<NotificationBell/>:null}>
+    {module==='overview'?<Dashboard/>:module==='forecast'?<DemandDesk/>:module==='copilot'?<CopilotDesk/>:<ModulePage module={module} user={user}/>}
+  </WorkspaceFrame>;
 }
 function App(){
   const [user,setUser]=useState(null),[login,setLogin]=useState(false),[checking,setChecking]=useState(!!getToken()); const navigate=useNavigate();

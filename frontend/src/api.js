@@ -1,5 +1,5 @@
 import axios from 'axios';
-export const api=axios.create({baseURL:import.meta.env.VITE_API_URL || '/api/v1',timeout:20000});
+export const api=axios.create({baseURL:import.meta.env.VITE_API_URL || '/api/v1',timeout:90000});
 export const backendConfigured=!!import.meta.env.VITE_API_URL || !location.hostname.endsWith('.vercel.app');
 let token=sessionStorage.getItem('stockmind.token');
 export function setToken(value){token=value;if(value)sessionStorage.setItem('stockmind.token',value);else sessionStorage.removeItem('stockmind.token');}
@@ -11,4 +11,4 @@ api.interceptors.response.use(response=>response,error=>{
   }
   return Promise.reject(error);
 });
-export function errorText(error){return error.response?.data?.detail || (error.response?.status===401?'Please sign in again.':error.response?.status===403?'You do not have permission for this action.':error.message || 'Request failed.');}
+export function errorText(error){return error.response?.data?.detail || (error.response?.status===401?'Please sign in again.':error.response?.status===403?'You do not have permission for this action.':error.code==='ECONNABORTED'?'The server took too long to respond. Please retry.':!error.response?'Unable to reach the server. Check your connection and retry.':error.message || 'Request failed.');}

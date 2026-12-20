@@ -12,6 +12,10 @@ public class IntelligenceController {
     private final Intelligence intelligence;
     public IntelligenceController(Intelligence intelligence) { this.intelligence=intelligence; }
     @GetMapping("/forecast") public Object forecast() { require("ADMIN","WAREHOUSE","SALES"); return intelligence.forecast(actor().org()); }
+    @GetMapping("/history") public Object history(@RequestParam(required=false) Long product, @RequestParam(required=false) Long warehouse) {
+        require("ADMIN","WAREHOUSE","SALES");
+        return intelligence.history(actor().org(),product,warehouse);
+    }
     @GetMapping("/config") public Object config() { return Map.of("configured",intelligence.configured()); }
     public record Question(@NotBlank @Size(max=1000) String question) {}
     @PostMapping("/ask") public Object ask(@Valid @RequestBody Question q) { require("ADMIN","WAREHOUSE","SALES"); return intelligence.ask(q.question()); }

@@ -18,6 +18,32 @@ public class Operations {
     static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.CONFLICT,message); }
     long count(String sql, Object... args) { return db.queryForObject(sql,Long.class,args); }
     BigDecimal money(String sql,Object... args) { return db.queryForObject(sql,BigDecimal.class,args); }
+    public List<Map<String,Object>> inventoryByWarehouse() {
+        long org=actor().org();
+        return db.queryForList("""
+            SELECT i.product_id,i.warehouse_id,w.name AS warehouse,i.quantity,i.reserved,
+                   (i.quantity-i.reserved) AS available
+            FROM inventory i JOIN warehouses w ON w.id=i.warehouse_id
+            JOIN products p ON p.id=i.product_id
+            WHERE i.org_id=? AND w.org_id=? AND p.org_id=? ORDER BY w.name,p.name
+            """,org,org,org);
+    }
+    public List<Map<String,Object>> orderItems(long id) {
+        require("ADMIN","WAREHOUSE","SALES"); owned("orders",id);
+        return db.queryForList("""
+            SELECT p.name,p.sku,p.category,oi.quantity,oi.unit_price,oi.unit_cost
+            FROM order_items oi JOIN products p ON p.id=oi.product_id
+            JOIN orders o ON o.id=oi.order_id
+            WHERE o.id=? AND o.org_id=? AND p.org_id=? ORDER BY oi.id
+            """,id,actor().org(),actor().org());
+    }
+    public List<Map<String,Object>> customerOrders(long id) {
+        require("ADMIN","WAREHOUSE","SALES"); owned("customers",id);
+        return db.queryForList("""
+            SELECT id,status,total,created_at FROM orders
+            WHERE org_id=? AND customer_id=? ORDER BY id DESC LIMIT 100
+            """,actor().org(),id);
+    }
     @Transactional(readOnly = true)
     public Map<String,Object> dashboard() {
         require("ADMIN","WAREHOUSE","SALES");
@@ -44,7 +70,7 @@ public class Operations {
             case "orders" -> "SELECT o.id,c.name AS customer,w.name AS warehouse,o.status,o.total,o.created_at FROM orders o JOIN customers c ON c.id=o.customer_id JOIN warehouses w ON w.id=o.warehouse_id WHERE o.org_id=? ORDER BY o.id DESC LIMIT 200";
             case "suppliers" -> "SELECT id,name,email,lead_days,reliability,fulfillment FROM suppliers WHERE org_id=? ORDER BY id";
             case "procurement" -> "SELECT p.id,s.name AS supplier,w.name AS warehouse,x.name AS product,p.quantity,p.unit_cost,p.status,p.created_at FROM purchase_orders p JOIN suppliers s ON s.id=p.supplier_id JOIN warehouses w ON w.id=p.warehouse_id JOIN products x ON x.id=p.product_id WHERE p.org_id=? ORDER BY p.id DESC";
-            case "customers" -> "SELECT id,name,email FROM customers WHERE org_id=? ORDER BY id";
+            case "customers" -> "SELECT c.id,c.name,c.email,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.status IN ('SHIPPED','DELIVERED') THEN o.total ELSE 0 END),0) AS purchase_value,MAX(o.created_at) AS last_order_at FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.org_id=c.org_id WHERE c.org_id=? GROUP BY c.id,c.name,c.email ORDER BY c.id";
             case "transfers" -> "SELECT t.id,a.name AS origin,b.name AS destination,p.name AS product,t.quantity,t.status,t.created_at FROM transfers t JOIN warehouses a ON a.id=t.from_warehouse JOIN warehouses b ON b.id=t.to_warehouse JOIN products p ON p.id=t.product_id WHERE t.org_id=? ORDER BY t.id DESC";
             case "recommendations" -> "SELECT r.id,p.name AS product,r.quantity,r.status,r.created_at FROM recommendations r JOIN products p ON p.id=r.product_id WHERE r.org_id=? ORDER BY r.id DESC";
             case "audit" -> "SELECT actor,action,created_at FROM audit_logs WHERE org_id=? ORDER BY id DESC LIMIT 200";
