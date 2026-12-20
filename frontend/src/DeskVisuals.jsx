@@ -120,7 +120,7 @@ export function DashboardVisual({data,refresh}){
     </section>
     <div className="sm-dashboard-grid">
       <section className="sm-panel"><PanelHead eyebrow="Performance" title="Revenue trend"><span className="sm-chip">Last 30 days</span></PanelHead>
-        {sales.length?<RevenueChart data={sales}/>:<div className="sm-chart-empty"><BarChart3 size={25}/><strong>No sales history yet</strong><span>Shipped and delivered orders will appear here.</span></div>}
+        {sales.length?<RevenueChart data={sales}/>:<div className="sm-chart-empty"><BarChart3 size={25}/><strong>No sales history yet</strong><span>Shipped and delivered orders will appear here.</span><Link className="sm-inline" to="/app/orders">View orders <ArrowRight size={14}/></Link></div>}
       </section>
       <WarehouseSchematic warehouses={warehouses}/>
     </div>

@@ -10,8 +10,10 @@ import {api,setToken,getToken,errorText,backendConfigured} from './api';
 import {WorkspaceFrame} from './WorkspaceFrame';
 import {DashboardVisual,DeskVisual,RecordDrawer,InventoryCatalog} from './DeskVisuals';
 import {DemandDesk,CopilotDesk} from './IntelligenceDesks';
+import {WorkspaceEmpty} from './WorkspaceEmpty';
 import './style.css';
 import './desks.css';
+import './editorial.css';
 
 const modules=[
   ['overview','Command center',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],
@@ -159,8 +161,10 @@ function ModulePage({module,user}){
     .filter(r=>module!=='products'||!warehouse||locations.some(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse))
     .map(r=>module==='products'&&warehouse?{...r,available:locations.filter(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse).reduce((n,l)=>n+Number(l.available),0)}:r);
   const cols=columns[module]||[];
+  const editorial=['products','suppliers','customers','warehouses','orders','procurement','transfers','recommendations','automation','movements'].includes(module);
+  const curatedEmpty=['products','suppliers','customers'].includes(module)&&rows!==null&&rows.length===0&&!error;
   return <>
-    <div className="page-head"><div><div className="eyebrow"><span className="rule"/> {deskLabels[module]||'Operations desk'}</div><h1>{title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
+    <div className={editorial?'page-head sm-editorial-head sm-editorial-'+module:'page-head'}><div><div className="eyebrow"><span className="rule"/> {deskLabels[module]||'Operations desk'}</div><h1>{title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',customers:'Customer relationships and purchase history.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
     <div className="actions"><button className="outline" aria-label="Refresh records" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></button>{module==='products'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('product')}><Plus size={17}/> Add product</button>}{module==='orders'&&['ADMIN','SALES'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('order')}><Plus size={17}/> Create order</button>}
     {module==='procurement'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('procurement')}>New purchase</button>}
     {module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('transfers')}>Request transfer</button>}
@@ -179,11 +183,12 @@ function ModulePage({module,user}){
       <label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" min={from||undefined} value={to} onChange={e=>setTo(e.target.value)}/></label>
       <button className="sm-button" onClick={()=>{setLedgerProduct('');setLedgerWarehouse('');setFrom('');setTo('');}}>Clear filters</button>
     </div>}
-    {rows&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
-    {module==='suppliers'&&<SupplierComparison admin={user.role==='ADMIN'}/>}
+    {curatedEmpty&&<WorkspaceEmpty module={module} canEdit={user.role==='ADMIN'} onAdd={()=>setDialog(module==='products'?'product':'directory')}/>}
+    {rows&&!curatedEmpty&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
+    {module==='suppliers'&&!curatedEmpty&&<SupplierComparison admin={user.role==='ADMIN'}/>}
     {module==='automation'&&<AutomationSettings run={()=>action('/intelligence/scan')}/>}
 
-    <section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{module==='products'?'Product catalog':title+' records'}</h3></div><label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    {!curatedEmpty&&<section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{module==='products'?'Product catalog':title+' records'}</h3></div><label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
     {module==='products'&&<div className="sm-filter-row">
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set((rows||[]).map(r=>r.category))].map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Warehouse<select value={warehouse} disabled={!!locationError} onChange={e=>setWarehouse(e.target.value)}><option value="">All warehouses</option>{locationNames.map(n=><option key={n}>{n}</option>)}</select></label>
@@ -197,7 +202,7 @@ function ModulePage({module,user}){
       {module==='transfers'&&<td>{['ADMIN','WAREHOUSE'].includes(user.role)&&(nextTransfer[r.status]||[]).filter(s=>user.role==='ADMIN'||s!=='APPROVED').map(s=><button className="textbtn" key={s} onClick={()=>action('/transfers/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='recommendations'&&<td>{user.role==='ADMIN'&&r.status==='PENDING'&&['APPROVED','REJECTED'].map(s=><button className="textbtn" key={s} onClick={()=>action('/recommendations/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       <td><button className="textbtn" onClick={()=>setDetail(r)}>Details</button></td>
-    </tr>)}</tbody></table></div>}</section>
+    </tr>)}</tbody></table></div>}</section>}
     <RecordDrawer record={detail} module={module} close={()=>setDetail(null)} actions={
       detail&&module==='products'?[{label:'Barcode / QR',run:()=>{setDetail(null);setDialog('label:'+detail.id);}},...(user.role==='ADMIN'&&!detail.archived?[{label:'Edit product',run:()=>{setDetail(null);setDialog('edit:'+detail.id);}}]:[])]:
       detail&&module==='orders'?[{label:'Invoice PDF',run:()=>download('invoice',detail.id)},...(['ADMIN','SALES','WAREHOUSE'].includes(user.role)?(nextOrder[detail.status]||[]).map(s=>({label:label(s),run:()=>action('/orders/'+detail.id+'/status',{status:s})})):[])]:

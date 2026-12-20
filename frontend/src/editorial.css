@@ -1,0 +1,112 @@
+/* The workspace canvas */
+.sm-main {
+  background-color:#f2f5ef;
+  background-image:
+    radial-gradient(ellipse at 94% 6%,#c9e6df9c 0,transparent 32%),
+    radial-gradient(ellipse at 12% 48%,#fff0d788 0,transparent 38%),
+    repeating-radial-gradient(ellipse at 100% 10%,transparent 0 25px,#6c9c8b13 26px 27px,transparent 28px 42px);
+  background-attachment:fixed;
+}
+.sm-topbar{background:#f9fbf6f2;border-color:#cdded5;box-shadow:0 2px 12px #1c41300b}
+.sm-content{padding-top:clamp(18px,2vw,34px)}
+
+/* Each desk has its own photographic or technical cover */
+.sm-content .page-head.sm-editorial-head{display:block;margin:0 0 18px}
+.sm-editorial-head>div:first-child{
+  --accent:#d0f680;
+  --scene:none;
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  min-height:224px;padding:26px clamp(20px,3vw,42px);
+  border:1px solid #386064;border-radius:19px;
+  color:#f3f9f2;
+  background:
+    repeating-radial-gradient(ellipse at 100% 110%,transparent 0 19px,#8ab9ad20 20px 21px,transparent 22px 34px),
+    linear-gradient(115deg,#102d36 0%,#17423e 53%,#31594f 100%);
+  box-shadow:0 12px 30px #143d3424,0 2px 5px #163c351c,inset 0 1px #ffffff25;
+}
+.sm-editorial-head>div:first-child::before{
+  content:"";position:absolute;z-index:-1;inset:0 0 0 31%;
+  background-image:var(--scene);background-size:cover;background-position:center 54%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 34%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 34%);
+}
+.sm-editorial-head>div:first-child::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(0deg,#102d3530,transparent 40%);
+  box-shadow:inset 0 0 0 1px #ffffff16;
+}
+.sm-editorial-products>div:first-child{--scene:url('/assets/inventory-studio-v2.jpg')}
+.sm-editorial-suppliers>div:first-child{--scene:url('/assets/supplier-manufacturing-v2.jpg');--accent:#f6c58c}
+.sm-editorial-customers>div:first-child{--scene:url('/assets/customer-logistics-v2.jpg');--accent:#f6c58c}
+.sm-editorial-warehouses>div:first-child{--scene:url('/assets/warehouse-interior.jpg')}
+.sm-editorial-orders>div:first-child,.sm-editorial-transfers>div:first-child{--scene:url('/assets/loading-docks.jpg')}
+.sm-editorial-procurement>div:first-child{--scene:url('/assets/supplier-manufacturing-v2.jpg');--accent:#f6c58c}
+.sm-editorial-movements>div:first-child,.sm-editorial-automation>div:first-child,.sm-editorial-recommendations>div:first-child{--accent:#a9e9d6}
+.sm-content .sm-editorial-head .eyebrow{color:var(--accent);font-size:10px;letter-spacing:1.65px;font-weight:750;position:relative;z-index:1}
+.sm-content .sm-editorial-head .rule{background:var(--accent);width:23px;height:2px}
+.sm-content .sm-editorial-head h1{position:relative;z-index:1;color:#fff;font-size:clamp(36px,3.3vw,54px);letter-spacing:-2.1px;line-height:1.12;margin:9px 0 4px;font-weight:680}
+.sm-content .sm-editorial-head p{position:relative;z-index:1;color:#d1e4dc;font-size:15px;line-height:1.5;max-width:410px;margin:3px 0 0}
+.sm-content .sm-editorial-head .actions{margin-top:12px;justify-content:flex-end;gap:8px}
+.sm-content .sm-editorial-head .outline{background:#ffffffb8;border-color:#b8d1c5;color:#214238;box-shadow:0 2px 5px #234f3e0c}
+.sm-content .sm-editorial-head .outline:hover{background:#fff}
+.sm-content .sm-editorial-head .dark{background:#174c3c;border-color:#174c3c;box-shadow:0 3px 8px #123d3222}
+
+/* Empty workspaces retain a designed visual rhythm */
+.sm-workspace-empty{
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,.85fr);
+  overflow:hidden;border:1px solid #d0e0d4;border-radius:20px;background:#fffef8;
+  box-shadow:0 9px 26px #1a473319,0 2px 5px #1a47330a;
+}
+.sm-empty-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(20px,2.6vw,38px);gap:8px}
+.sm-empty-icon{display:grid;place-items:center;width:40px;height:40px;background:#dceee2;color:#17583d;border:1px solid #bbd9c6;border-radius:12px;margin-bottom:3px}
+.sm-empty-copy .sm-kicker{color:#45735d}
+.sm-empty-copy h2{font-size:clamp(23px,2.1vw,34px);letter-spacing:-1.2px;line-height:1.15;color:#173a31;margin:0}
+.sm-empty-copy p{font-size:14px;color:#506b60;line-height:1.55;margin:0;max-width:440px}
+.sm-empty-steps{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0}
+.sm-empty-steps span{display:flex;align-items:center;gap:6px;border:1px solid #d7e4d8;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:600;color:#3b6251;background:#f2f7ed}
+.sm-empty-steps b{color:#65866f;font-size:10px}
+.sm-empty-action{display:inline-flex;align-items:center;gap:10px;background:#174b39;color:#fff;border-radius:9px;padding:10px 15px;font-size:13px;font-weight:700;margin-top:4px;box-shadow:0 3px 9px #174b3930}
+.sm-empty-action:hover{background:#20624a}
+.sm-blueprint{position:relative;display:grid;align-content:center;justify-items:center;min-height:225px;padding:12px;
+  background:radial-gradient(ellipse at 50% 57%,#316f65 0%,#174641 50%,#102f35 100%);overflow:hidden}
+.sm-blueprint:before{content:"";position:absolute;inset:9px;border:1px solid #acd0bb40;border-radius:13px;pointer-events:none}
+.sm-blueprint svg{width:min(100%,390px);height:auto;filter:drop-shadow(0 7px 9px #08272255)}
+.sm-blueprint span{position:relative;color:#b9d5c4;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;font-weight:650}
+
+/* Command center and analytical surfaces */
+.sm-command-hero{
+  min-height:290px;border-radius:21px;padding:clamp(22px,2.6vw,40px);
+  background-image:linear-gradient(90deg,#102d36f5 0%,#123b36e6 33%,#163c3970 65%,#16352b22 100%),url('/assets/warehouse-interior.jpg');
+  background-position:center,center 52%;box-shadow:0 14px 32px #173c3833,inset 0 1px #ffffff30
+}
+.sm-command-hero h2{font-size:clamp(34px,3.8vw,62px);letter-spacing:-2.8px;max-width:640px}
+.sm-network-pulse{background:linear-gradient(145deg,#102e32ef,#214842e8);border:1px solid #aacbb57a;box-shadow:0 8px 24px #081b2360,inset 0 1px #ffffff25}
+.sm-chart-empty{
+  position:relative;isolation:isolate;overflow:hidden;
+  background-color:#f4f8f0;
+  background-image:linear-gradient(#dce8d9 1px,transparent 1px),linear-gradient(90deg,#dce8d9 1px,transparent 1px);
+  background-size:24px 24px;border:1px solid #d3e2d4;color:#385c4b
+}
+.sm-chart-empty strong,.sm-chart-empty span,.sm-chart-empty a,.sm-chart-empty svg{position:relative;z-index:1}
+.sm-chart-empty:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#f7faf1 13%,#f7faf1c0 45%,transparent 80%)}
+.sm-chart-empty .sm-inline{margin-top:4px}
+.sm-content .sm-panel,.sm-content .panel{border-color:#d2dfd5;box-shadow:0 5px 16px #234b3510}
+.sm-content .sm-dark{border-color:#2e5555;box-shadow:0 6px 18px #163f3520}
+.sm-supplier-profile{background:linear-gradient(145deg,#fffef8,#eff6ed);border-color:#cbded0;box-shadow:0 5px 14px #24473512}
+.sm-supplier-mark{background:linear-gradient(145deg,#29604c,#123b36)}
+.sm-content .table-panel{background:#fffef9}
+.sm-content .table-panel th{background:#e7f0e8;color:#395c49}
+@media(max-width:760px){
+  .sm-editorial-head>div:first-child{min-height:180px;padding:18px}
+  .sm-editorial-head>div:first-child::before{left:22%;opacity:.65}
+  .sm-content .sm-editorial-head h1{font-size:36px}
+  .sm-content .sm-editorial-head p{font-size:13px;max-width:260px}
+  .sm-content .sm-editorial-head .actions{justify-content:flex-start}
+  .sm-workspace-empty{grid-template-columns:1fr}
+  .sm-blueprint{min-height:170px}
+  .sm-blueprint svg{max-height:170px}
+  .sm-command-hero{min-height:0;padding:18px}
+  .sm-command-hero h2{font-size:32px;letter-spacing:-1.5px}
+}
+@media(prefers-reduced-motion:reduce){.sm-supplier-profile{transition:none}}
