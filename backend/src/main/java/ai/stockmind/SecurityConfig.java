@@ -53,7 +53,7 @@ public class SecurityConfig {
                             Actor a = actors.get(0);
                             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(a,null,List.of(new SimpleGrantedAuthority("ROLE_"+a.role()))));
                         }
-                    } catch (RuntimeException ex) {
+                    } catch (org.springframework.dao.DataAccessException ex) { res.setStatus(503); return; } catch (RuntimeException ex) {
                         res.setStatus(401);
                         return;
                     }

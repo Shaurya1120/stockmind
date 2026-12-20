@@ -21,7 +21,6 @@ server:
   port: ${PORT:8080}
 stockmind:
   jwt-secret: ${JWT_SECRET}
-  demo: ${DEMO_SEED:false}
   gemini-key: ${GEMINI_API_KEY:}
   gemini-model: ${GEMINI_MODEL:gemini-3.8-flash}
   origin: ${FRONTEND_ORIGIN:${RENDER_EXTERNAL_URL:http://localhost:5173}}

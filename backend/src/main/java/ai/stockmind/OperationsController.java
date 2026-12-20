@@ -12,6 +12,7 @@ import static ai.stockmind.SecurityConfig.*;
 public class OperationsController {
     private final Operations ops;
     public OperationsController(Operations ops) { this.ops=ops; }
+    @GetMapping("/details/{kind}/{id}") public Object details(@PathVariable String kind,@PathVariable long id){return ops.details(kind,id);}
     @GetMapping("/dashboard") public Object dashboard() { return ops.dashboard(); }
     @GetMapping("/inventory/by-warehouse") public Object inventoryByWarehouse() {
         SecurityConfig.require("ADMIN","WAREHOUSE","SALES");

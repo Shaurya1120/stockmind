@@ -18,6 +18,16 @@ public class Operations {
     static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.CONFLICT,message); }
     long count(String sql, Object... args) { return db.queryForObject(sql,Long.class,args); }
     BigDecimal money(String sql,Object... args) { return db.queryForObject(sql,BigDecimal.class,args); }
+    public Object details(String kind,long id) {
+        require("ADMIN","WAREHOUSE","SALES");
+        long org=actor().org();
+        return switch(kind){
+            case "products" -> db.queryForList("SELECT w.name,m.delta_qty,m.reason,m.created_at FROM inventory i JOIN warehouses w ON w.id=i.warehouse_id JOIN stock_movements m ON m.inventory_id=i.id WHERE i.org_id=? AND i.product_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 10",org,id);
+            case "orders" -> db.queryForList("SELECT action,created_at FROM audit_logs WHERE org_id=? AND (action=? OR action LIKE ?) ORDER BY id",org,"Order confirmed #"+id,"Order #"+id+" %");
+            case "suppliers" -> db.queryForList("SELECT p.name,q.cost,q.min_qty FROM supplier_products q JOIN products p ON p.id=q.product_id WHERE p.org_id=? AND q.supplier_id=?",org,id);
+            default -> throw bad("Unknown record type");
+        };
+    }
     public List<Map<String,Object>> inventoryByWarehouse() {
         long org=actor().org();
         return db.queryForList("""
@@ -49,6 +59,8 @@ public class Operations {
         require("ADMIN","WAREHOUSE","SALES");
         long org=actor().org();
         var result=new LinkedHashMap<String,Object>();
+        result.put("productCount",count("SELECT COUNT(*) FROM products WHERE org_id=? AND archived=FALSE",org));
+        result.put("recent",db.queryForList("SELECT o.id,c.name,o.total,o.status FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.org_id=? ORDER BY o.id DESC LIMIT 5",org));
         result.put("inventoryValue",money("SELECT COALESCE(SUM(i.quantity*p.cost),0) FROM inventory i JOIN products p ON p.id=i.product_id WHERE i.org_id=?",org));
         result.put("revenue",money("SELECT COALESCE(SUM(total),0) FROM orders WHERE org_id=? AND status IN ('SHIPPED','DELIVERED')",org));
         result.put("profit",money("SELECT COALESCE(SUM((oi.unit_price-oi.unit_cost)*oi.quantity),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.org_id=? AND o.status IN ('SHIPPED','DELIVERED')",org));
@@ -67,17 +79,17 @@ public class Operations {
         if(actor().role().equals("SUPPLIER") && !module.equals("procurement")) require("ADMIN");
         String sql=switch(module) {
             case "products" -> "SELECT p.id,p.sku,p.name,p.category,p.cost,p.price,p.threshold_qty,p.image_url,p.archived,COALESCE(SUM(i.quantity-i.reserved),0) AS available FROM products p LEFT JOIN inventory i ON i.product_id=p.id WHERE p.org_id=? GROUP BY p.id ORDER BY p.id DESC";
-            case "warehouses" -> "SELECT w.id,w.name,w.location,w.capacity,COALESCE(SUM(i.quantity),0) AS used FROM warehouses w LEFT JOIN inventory i ON i.warehouse_id=w.id WHERE w.org_id=? GROUP BY w.id ORDER BY w.id";
+            case "warehouses" -> "SELECT w.id,w.name,w.location,w.capacity,COALESCE(SUM(i.quantity),0) AS used,COALESCE(SUM(i.quantity-i.reserved),0) AS available,COUNT(CASE WHEN i.quantity>0 THEN 1 END) AS products,(SELECT COALESCE(SUM(m.delta_qty),0) FROM stock_movements m JOIN inventory a ON a.id=m.inventory_id WHERE a.warehouse_id=w.id AND m.delta_qty>0 AND m.reason<>'Opening balance') AS incoming,(SELECT COALESCE(-SUM(m.delta_qty),0) FROM stock_movements m JOIN inventory a ON a.id=m.inventory_id WHERE a.warehouse_id=w.id AND m.delta_qty<0) AS outgoing FROM warehouses w LEFT JOIN inventory i ON i.warehouse_id=w.id WHERE w.org_id=? GROUP BY w.id ORDER BY w.id";
             case "orders" -> "SELECT o.id,c.name AS customer,w.name AS warehouse,o.status,o.total,o.created_at FROM orders o JOIN customers c ON c.id=o.customer_id JOIN warehouses w ON w.id=o.warehouse_id WHERE o.org_id=? ORDER BY o.id DESC LIMIT 200";
             case "suppliers" -> "SELECT id,name,email,lead_days,reliability,fulfillment FROM suppliers WHERE org_id=? ORDER BY id";
-            case "procurement" -> "SELECT p.id,s.name AS supplier,w.name AS warehouse,x.name AS product,p.quantity,p.unit_cost,p.status,p.created_at FROM purchase_orders p JOIN suppliers s ON s.id=p.supplier_id JOIN warehouses w ON w.id=p.warehouse_id JOIN products x ON x.id=p.product_id WHERE p.org_id=? ORDER BY p.id DESC";
+            case "procurement" -> "SELECT p.id,s.name AS supplier,w.name AS warehouse,x.name AS product,p.quantity,p.unit_cost,p.quantity*p.unit_cost AS total,s.lead_days,p.status,p.created_at FROM purchase_orders p JOIN suppliers s ON s.id=p.supplier_id JOIN warehouses w ON w.id=p.warehouse_id JOIN products x ON x.id=p.product_id WHERE p.org_id=? ORDER BY p.id DESC";
             case "customers" -> "SELECT c.id,c.name,c.email,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.status IN ('SHIPPED','DELIVERED') THEN o.total ELSE 0 END),0) AS purchase_value,MAX(o.created_at) AS last_order_at FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.org_id=c.org_id WHERE c.org_id=? GROUP BY c.id,c.name,c.email ORDER BY c.id";
             case "transfers" -> "SELECT t.id,a.name AS origin,b.name AS destination,p.name AS product,t.quantity,t.status,t.created_at FROM transfers t JOIN warehouses a ON a.id=t.from_warehouse JOIN warehouses b ON b.id=t.to_warehouse JOIN products p ON p.id=t.product_id WHERE t.org_id=? ORDER BY t.id DESC";
-            case "recommendations" -> "SELECT r.id,p.name AS product,r.quantity,r.status,r.created_at FROM recommendations r JOIN products p ON p.id=r.product_id WHERE r.org_id=? ORDER BY r.id DESC";
+            case "recommendations" -> "SELECT r.id,r.product_id,p.name AS product,(SELECT s.name FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id WHERE sp.product_id=r.product_id AND s.org_id=r.org_id ORDER BY sp.cost,s.lead_days,s.id LIMIT 1) AS supplier,r.quantity,r.status,r.created_at FROM recommendations r JOIN products p ON p.id=r.product_id WHERE r.org_id=? ORDER BY r.id DESC";
             case "audit" -> "SELECT actor,action,created_at FROM audit_logs WHERE org_id=? ORDER BY id DESC LIMIT 200";
             case "users" -> "SELECT id,name,email,role FROM users WHERE org_id=? ORDER BY id";
             case "automation" -> "SELECT id,trigger_type,recommendations_created,created_at FROM automation_runs WHERE org_id=? ORDER BY id DESC LIMIT 100";
-            case "movements" -> "SELECT m.id,p.name AS product,w.name AS warehouse,m.delta_qty,m.reason,m.created_at FROM stock_movements m JOIN inventory i ON i.id=m.inventory_id JOIN products p ON p.id=i.product_id JOIN warehouses w ON w.id=i.warehouse_id WHERE m.org_id=? ORDER BY m.id DESC LIMIT 200";
+            case "movements" -> "SELECT m.id,p.name AS product,w.name AS warehouse,m.delta_qty,m.reason,m.created_at FROM stock_movements m JOIN inventory i ON i.id=m.inventory_id JOIN products p ON p.id=i.product_id JOIN warehouses w ON w.id=i.warehouse_id WHERE m.org_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 200";
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         };
         if (module.equals("audit") || module.equals("users") || module.equals("automation")) require("ADMIN");
@@ -269,7 +281,7 @@ public class Operations {
         var r=db.queryForMap("SELECT * FROM recommendations WHERE id=? AND org_id=? FOR UPDATE",id,actor().org());
         if(!"PENDING".equals(r.get("status")) || !Set.of("APPROVED","REJECTED").contains(next)) throw bad("Invalid recommendation transition");
         if(next.equals("APPROVED")) {
-            var quotes=db.queryForList("SELECT sp.supplier_id,sp.cost,sp.min_qty FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id WHERE sp.product_id=? AND s.org_id=? ORDER BY sp.cost,s.lead_days LIMIT 1",r.get("product_id"),actor().org());
+            var quotes=db.queryForList("SELECT sp.supplier_id,sp.cost,sp.min_qty FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id WHERE sp.product_id=? AND s.org_id=? ORDER BY sp.cost,s.lead_days,s.id LIMIT 1",r.get("product_id"),actor().org());
             var locations=db.queryForList("SELECT w.id FROM warehouses w LEFT JOIN inventory i ON i.warehouse_id=w.id AND i.product_id=? WHERE w.org_id=? ORDER BY COALESCE(i.quantity-i.reserved,0),w.id LIMIT 1",r.get("product_id"),actor().org());
             if(quotes.isEmpty() || locations.isEmpty()) throw bad("A supplier quotation and warehouse are required");
             var q=quotes.get(0);

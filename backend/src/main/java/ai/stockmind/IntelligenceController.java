@@ -18,6 +18,7 @@ public class IntelligenceController {
     }
     @GetMapping("/config") public Object config() { return Map.of("configured",intelligence.configured()); }
     public record Question(@NotBlank @Size(max=1000) String question) {}
+    @PostMapping("/facts") public Object facts(@Valid @RequestBody Question q){require("ADMIN","WAREHOUSE","SALES");return intelligence.facts(q.question());}
     @PostMapping("/ask") public Object ask(@Valid @RequestBody Question q) { require("ADMIN","WAREHOUSE","SALES"); return intelligence.ask(q.question()); }
     @PostMapping("/scan") public void scan() { require("ADMIN"); intelligence.scan(actor().org(),"MANUAL"); }
     public record Schedule(boolean enabled) {}

@@ -1,73 +1,84 @@
 package ai.stockmind;
 
-import java.math.BigDecimal;
+
 import java.time.LocalDateTime;
 import java.util.*;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnProperty(name="stockmind.demo",havingValue="true")
-public class DemoSeed implements ApplicationRunner {
+public class DemoSeed {
     private final JdbcTemplate db;
     private final PasswordEncoder passwords;
-    public DemoSeed(JdbcTemplate db,PasswordEncoder passwords) { this.db=db; this.passwords=passwords; }
-    @Override @Transactional public void run(ApplicationArguments args) {
-        if(db.queryForObject("SELECT COUNT(*) FROM organizations WHERE name='Northstar Electronics Demo'",Long.class)>0) return;
-        db.update("INSERT INTO organizations(name) VALUES('Northstar Electronics Demo')");
+    private final Intelligence intelligence;
+    public DemoSeed(JdbcTemplate db,PasswordEncoder passwords,Intelligence intelligence) {
+        this.db=db; this.passwords=passwords; this.intelligence=intelligence;
+    }
+    @Transactional public long open(long owner) {
+        db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",Long.class,owner);
+        var existing=db.queryForList("SELECT demo_id FROM demo_accounts WHERE owner_id=?",Long.class,owner);
+        if(!existing.isEmpty()) return existing.get(0);
+        db.update("INSERT INTO organizations(name) VALUES(?)","Northstar Electronics Demo");
         long org=id();
-        String hash=passwords.encode("StockMindDemo2026!");
-        for(String role:List.of("ADMIN","WAREHOUSE","SUPPLIER","SALES"))
-            db.update("INSERT INTO users(org_id,email,password_hash,role,name) VALUES(?,?,?,?,?)",org,role.toLowerCase(Locale.ROOT)+"@stockmind.demo",hash,role,role.substring(0,1)+role.substring(1).toLowerCase(Locale.ROOT)+" User");
+        db.update("INSERT INTO users(org_id,email,password_hash,role,name) VALUES(?,?,?,'ADMIN','Alex Morgan')",org,UUID.randomUUID()+"@demo.invalid",passwords.encode(UUID.randomUUID().toString()));
+        long user=id();
+        db.update("INSERT INTO demo_accounts(owner_id,demo_id) VALUES(?,?)",owner,user);
+        var now=LocalDateTime.now();
         List<Long> warehouses=new ArrayList<>(),products=new ArrayList<>(),suppliers=new ArrayList<>(),customers=new ArrayList<>();
         String[] cities={"Mumbai","Bengaluru","Delhi"};
         for(String city:cities) {
-            db.update("INSERT INTO warehouses(org_id,name,location,capacity) VALUES(?,?,?,?)",org,city+" Distribution",city,25000);
+            db.update("INSERT INTO warehouses(org_id,name,location,capacity) VALUES(?,?,?,?)",org,city+" Distribution",city,3000);
             warehouses.add(id());
         }
-        String[] types={"Wireless Headphones","USB-C Dock","Mechanical Keyboard","Portable SSD","Studio Monitor","Power Bank","Wireless Mouse","HD Webcam"};
-        for(int i=0;i<64;i++) {
-            String name=types[i%types.length]+" "+(char)('A'+i/types.length);
-            db.update("INSERT INTO products(org_id,sku,name,category,cost,price,threshold_qty) VALUES(?,?,?,?,?,?,?)",org,String.format("NS-%04d",i+1),name, i%8<2?"Audio & connectivity":"Electronics",350+i*37,550+i*48,15);
-            long product=id(); products.add(product);
-            for(int j=0;j<3;j++) {
-                int qty=i%9==0?3+j:50+(i*31+j*47)%300;
-                db.update("INSERT INTO inventory(org_id,product_id,warehouse_id,quantity,reserved) VALUES(?,?,?,?,0)",org,product,warehouses.get(j),qty);
-                long inv=id();
-                db.update("INSERT INTO stock_movements(org_id,inventory_id,delta_qty,reason) VALUES(?,?,?,'Opening balance')",org,inv,qty);
-            }
+
+        String[] names={"Wireless Headphones","USB-C Dock","Mechanical Keyboard","Portable SSD","Studio Monitor","Power Bank","Wireless Mouse","HD Webcam","Earphones","Router","Camera","Laptop","Tablet","Smartwatch","Bluetooth Speaker","Microphone","Portable SSD Pro","Wireless Mouse Mini","USB-C Dock Max","Wireless Headphones Lite"};
+        String[] categories={"Audio","Connectivity","Peripherals","Storage","Displays","Power","Peripherals","Video","Audio","Connectivity","Video","Computers","Computers","Wearables","Audio","Audio","Storage","Peripherals","Connectivity","Audio"};
+        int[] costs={2200,1500,3100,4400,11500,950,760,1850,520,3100,29900,48000,18600,4200,2450,3800,6800,620,2700,1200};
+        List<Object[]> quotes=new ArrayList<>(),balances=new ArrayList<>(),items=new ArrayList<>(),audit=new ArrayList<>();
+        for(int i=0;i<names.length;i++){
+            db.update("INSERT INTO products(org_id,sku,name,category,cost,price,threshold_qty) VALUES(?,?,?,?,?,?,?)",org,"NS-"+(1001+i),names[i],categories[i],costs[i],costs[i]*1.3,24);
+            products.add(id());
+            for(int j=0;j<3;j++)balances.add(new Object[]{org,products.get(i),warehouses.get(j),i%5==0?6+j:40+(i*31+j*47)%150});
         }
-        for(int i=0;i<10;i++) {
-            db.update("INSERT INTO suppliers(org_id,name,email,lead_days,reliability,fulfillment) VALUES(?,?,?,?,?,?)",org,"Partner Electronics "+(i+1),"supply"+i+"@example.com",3+i,90+i,91+i);
-            long supplier=id(); suppliers.add(supplier);
-            for(int j=0;j<products.size();j++) db.update("INSERT INTO supplier_products(supplier_id,product_id,cost,min_qty) VALUES(?,?,?,1)",supplier,products.get(j),350+j*37+i*5);
+        db.batchUpdate("INSERT INTO inventory(org_id,product_id,warehouse_id,quantity,reserved) VALUES(?,?,?,?,0)",balances);
+        for(String name:List.of("Arden Audio","Vista Digital","Kite Systems","Atlas Devices","Beacon Tech")){
+            int i=suppliers.size();
+            db.update("INSERT INTO suppliers(org_id,name,email,lead_days,reliability,fulfillment) VALUES(?,?,?,?,?,?)",org,name,"supply"+i+"@example.com",3+i,90+i,92+i);
+            suppliers.add(id());
+            for(int j=0;j<names.length;j++)quotes.add(new Object[]{suppliers.get(i),products.get(j),costs[j]+((i+j)%5)*50});
         }
-        db.update("INSERT INTO user_suppliers(user_id,supplier_id) SELECT id,? FROM users WHERE org_id=? AND role='SUPPLIER'",suppliers.get(0),org);
-        for(int i=0;i<35;i++) {
-            db.update("INSERT INTO customers(org_id,name,email) VALUES(?,?,?)",org,"Retail Partner "+(i+1),"retail"+i+"@example.com"); customers.add(id());
+        db.batchUpdate("INSERT INTO supplier_products(supplier_id,product_id,cost,min_qty) VALUES(?,?,?,1)",quotes);
+        for(String name:List.of("Orbit Retail","Silverline","Summit Stores","Oak Labs","Delta Mobile","Maple & Co","Lumina","Pulse Retail","Bright Tech","Nova Office")){
+            db.update("INSERT INTO customers(org_id,name,email) VALUES(?,?,?)",org,name,"retail"+customers.size()+"@example.com");
+            customers.add(id());
         }
-        Random random=new Random(42);
-        for(int day=89;day>=0;day--) for(int n=0;n<2+random.nextInt(5);n++) {
-            int p=random.nextInt(64), qty=1+random.nextInt(5);
-            BigDecimal price=BigDecimal.valueOf(550+p*48),cost=BigDecimal.valueOf(350+p*37);
-            db.update("INSERT INTO orders(org_id,customer_id,warehouse_id,status,total,created_at) VALUES(?,?,?,'DELIVERED',?,?)",org,customers.get(random.nextInt(35)),warehouses.get(random.nextInt(3)),price.multiply(BigDecimal.valueOf(qty)),LocalDateTime.now().minusDays(day));
-            db.update("INSERT INTO order_items(order_id,product_id,quantity,unit_price,unit_cost) VALUES(?,?,?,?,?)",id(),products.get(p),qty,price,cost);
+        // Inventory starts at the desired closing balance. Reconstruct opening stock from signed movements.
+        for(int n=0;n<60;n++){
+            int p=(n*7)%20,q=1+(n*13%9),w=n%3;
+            String status=n<56?"DELIVERED":n==56?"SHIPPED":n==57?"PROCESSING":"CONFIRMED";
+            var date=now.minusDays(Math.max(0,56-n)*75/56);
+            db.update("INSERT INTO orders(org_id,customer_id,warehouse_id,status,total,created_at) VALUES(?,?,?,?,?,?)",org,customers.get(n%10),warehouses.get(w),status,costs[p]*1.3*q,date);
+            long order=id();
+            items.add(new Object[]{order,products.get(p),q,costs[p]*1.3,costs[p]});
+            audit.add(new Object[]{org,"Demo sales","Order #"+order+" "+status,date});
+            if(n>=57)db.update("UPDATE inventory SET reserved=reserved+? WHERE product_id=? AND warehouse_id=?",q,products.get(p),warehouses.get(w));
         }
-        for(int i=0;i<3;i++) db.update("INSERT INTO purchase_orders(org_id,supplier_id,warehouse_id,product_id,quantity,unit_cost,status) VALUES(?,?,?,?,?,?, 'PENDING_APPROVAL')",org,suppliers.get(i),warehouses.get(i),products.get(i*9),100,350+i*9*37);
-        for(int i=1;i<=3;i++) {
-            int qty=i*2;
-            BigDecimal price=BigDecimal.valueOf(550+i*48),cost=BigDecimal.valueOf(350+i*37);
-            db.update("UPDATE inventory SET reserved=reserved+? WHERE org_id=? AND product_id=? AND warehouse_id=?",qty,org,products.get(i),warehouses.get(0));
-            db.update("INSERT INTO orders(org_id,customer_id,warehouse_id,status,total) VALUES(?,?,?, ?,?)",org,customers.get(i),warehouses.get(0),i==1?"PROCESSING":"CONFIRMED",price.multiply(BigDecimal.valueOf(qty)));
-            db.update("INSERT INTO order_items(order_id,product_id,quantity,unit_price,unit_cost) VALUES(?,?,?,?,?)",id(),products.get(i),qty,price,cost);
+        db.batchUpdate("INSERT INTO order_items(order_id,product_id,quantity,unit_price,unit_cost) VALUES(?,?,?,?,?)",items);
+        for(int i=0;i<10;i++){
+            int p=1+i%4;
+            db.update("INSERT INTO purchase_orders(org_id,supplier_id,warehouse_id,product_id,quantity,unit_cost,status,created_at) VALUES(?,?,?,?,?,?,?,?)",org,suppliers.get(i%5),warehouses.get(i%3),products.get(p),12,costs[p]+((i+p)%5)*50,i<7?"RECEIVED":i==7?"IN_TRANSIT":"PENDING_APPROVAL",now.minusDays(10-i));
         }
-        db.update("INSERT INTO transfers(org_id,from_warehouse,to_warehouse,product_id,quantity,status) VALUES(?,?,?,?,10,'REQUESTED')",org,warehouses.get(1),warehouses.get(2),products.get(4));
-        db.update("INSERT INTO audit_logs(org_id,actor,action) VALUES(?,'system','Demo workspace initialized')",org);
+        for(int i=0;i<4;i++)db.update("INSERT INTO transfers(org_id,from_warehouse,to_warehouse,product_id,quantity,status) VALUES(?,?,?,?,5,?)",org,warehouses.get(i%3),warehouses.get((i+1)%3),products.get(i+6),i<3?"RECEIVED":"REQUESTED");
+        db.batchUpdate("INSERT INTO audit_logs(org_id,actor,action,created_at) VALUES(?,?,?,?)",audit);
+        String movement="INSERT INTO stock_movements(org_id,inventory_id,delta_qty,reason,created_at) ";
+        db.update(movement+"SELECT i.org_id,i.id,-l.quantity,CONCAT('Order #',o.id),o.created_at FROM orders o JOIN order_items l ON l.order_id=o.id JOIN inventory i ON i.product_id=l.product_id AND i.warehouse_id=o.warehouse_id WHERE o.org_id=? AND o.status IN ('DELIVERED','SHIPPED')",org);
+        db.update(movement+"SELECT i.org_id,i.id,p.quantity,CONCAT('Purchase #',p.id),p.created_at FROM purchase_orders p JOIN inventory i ON i.product_id=p.product_id AND i.warehouse_id=p.warehouse_id WHERE p.org_id=? AND p.status='RECEIVED'",org);
+        db.update(movement+"SELECT i.org_id,i.id,CASE WHEN t.from_warehouse=i.warehouse_id THEN -t.quantity ELSE t.quantity END,CONCAT('Transfer #',t.id),t.created_at FROM transfers t JOIN inventory i ON i.product_id=t.product_id AND i.warehouse_id IN (t.from_warehouse,t.to_warehouse) WHERE t.org_id=? AND t.status='RECEIVED'",org);
+        db.update(movement+"SELECT i.org_id,i.id,i.quantity-COALESCE(SUM(m.delta_qty),0),'Opening balance',? FROM inventory i LEFT JOIN stock_movements m ON m.inventory_id=i.id WHERE i.org_id=? GROUP BY i.id,i.quantity,i.org_id",now.minusDays(90),org);
+        intelligence.scan(org,"MANUAL");
+        return user;
     }
     long id() { return db.queryForObject("SELECT LAST_INSERT_ID()",Long.class); }
 }
