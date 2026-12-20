@@ -3,26 +3,27 @@ import {QRCodeSVG} from 'qrcode.react';
 import JsBarcode from 'jsbarcode';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,Navigate,useNavigate,useParams} from 'react-router-dom';
-import {motion,AnimatePresence,useReducedMotion} from 'framer-motion';
-import {Activity,ArrowDownRight,ArrowRight,BarChart3,Bell,Boxes,Check,ChevronDown,ChevronRight,ClipboardList,Command,Factory,Layers3,LayoutDashboard,LogOut,Menu,Package,PackageCheck,Plus,RefreshCw,Search,ShieldCheck,Sparkles,Truck,Warehouse,Waypoints,X, Zap} from 'lucide-react';
-import {ResponsiveContainer,AreaChart,Area,CartesianGrid,XAxis,YAxis,Tooltip} from 'recharts';
+import {MotionConfig,motion,AnimatePresence,useReducedMotion} from 'framer-motion';
+import {Settings,Activity,ArrowDownRight,ArrowRight,BarChart3,Bell,Boxes,Check,ChevronDown,ChevronRight,ClipboardList,Command,Factory,Layers3,LayoutDashboard,LogOut,Menu,Package,PackageCheck,Plus,RefreshCw,Search,ShieldCheck,Sparkles,Truck,Warehouse,Waypoints,X, Zap} from 'lucide-react';
 import {api,setToken,getToken,errorText,backendConfigured} from './api';
 import {WorkspaceFrame} from './WorkspaceFrame';
-import {DashboardVisual,DeskVisual,RecordDrawer,InventoryCatalog} from './DeskVisuals';
-import {DemandDesk,CopilotDesk} from './IntelligenceDesks';
-import {WorkspaceEmpty} from './WorkspaceEmpty';
+const loadVisual=key=>React.lazy(()=>import('./DeskVisuals').then(m=>({default:m[key]})));
+const DashboardVisual=loadVisual('DashboardVisual'),DeskVisual=loadVisual('DeskVisual'),RecordDrawer=loadVisual('RecordDrawer'),InventoryCatalog=loadVisual('InventoryCatalog');
+const loadDesk=key=>React.lazy(()=>import('./IntelligenceDesks').then(m=>({default:m[key]})));
+const DemandDesk=loadDesk('DemandDesk'),CopilotDesk=loadDesk('CopilotDesk');
 import './style.css';
 import './desks.css';
-import './editorial.css';
-import './signature.css';
-import './palette.css';
+
+
+import '@fontsource-variable/inter';
+import './workspace.css';
 
 const modules=[
-  ['overview','Command center',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],
-  ['orders','Orders',ClipboardList],['suppliers','Suppliers',Factory],['procurement','Procurement',PackageCheck],
-  ['transfers','Transfers',Truck],['customers','Customers',ClipboardList],['forecast','Demand outlook',BarChart3],['copilot','AI Copilot',Sparkles],['recommendations','AI recommendations',Zap],['automation','Automation',Command],['movements','Stock ledger',Activity],['users','Team',ShieldCheck],['audit','Audit trail',ShieldCheck]
+  ['overview','Dashboard',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],
+  ['orders','Orders',ClipboardList],['suppliers','Suppliers & Purchases',Factory],['procurement','Purchase Orders',PackageCheck],
+  ['transfers','Transfers',Truck],['customers','Customers',ClipboardList],['forecast','Demand & Insights',BarChart3],['copilot','AI Assistant',Sparkles],['recommendations','AI recommendations',Zap],['automation','Automation',Command],['movements','Stock ledger',Activity],['users','Team',ShieldCheck],['audit','Activity History',ShieldCheck],['settings','Settings',Settings]
 ];
-const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0,notation:Number(n)>=100000?'compact':'standard'}).format(Number(n)||0);
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(n)||0);
 function Brand(){return <span className="brand"><span className="brandmark"><Layers3 size={23} strokeWidth={2.2}/></span>StockMind <b>AI</b></span>}
 function IsoWarehouse({variant=0}){
   const colors=['#32654c','#45627b','#b96d3d'];
@@ -76,15 +77,7 @@ function Login({close,success}){
   if(register)return <Modal title="Create workspace" close={close}><form onSubmit={registerWorkspace}>{['organization','name','email','password'].map(k=><label key={k}>{label(k)}<input name={k} type={k==='password'?'password':k==='email'?'email':'text'} minLength={k==='password'?12:undefined} required/></label>)}{error&&<p className="error">{error}</p>}<button className="dark full">Create workspace</button><button type="button" className="textbtn" onClick={()=>{setRegister(false);setError('');}}>Back to sign in</button></form></Modal>;
   return <Modal title="Sign in to StockMind" close={close}><p className="muted">Access your supply chain workspace.</p><form onSubmit={submit}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>{error&&<p className="notice">{error}</p>}<button className="dark full" disabled={busy}>{busy?'Signing in…':'Sign in'} <ArrowRight size={17}/></button><button type="button" className="textbtn" onClick={()=>{setRegister(true);setError('');}}>Create a workspace</button></form></Modal>
 }
-function Chart({data=[]}){return <div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:12,right:12,left:0,bottom:0}}><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#76a882" stopOpacity={.45}/><stop offset="100%" stopColor="#76a882" stopOpacity={.03}/></linearGradient></defs><CartesianGrid stroke="#e3e5db" vertical={false}/><XAxis dataKey="day" tickFormatter={v=>String(v).slice(5)} tick={{fontSize:11,fill:'#68746b'}}/><YAxis tickFormatter={v=>money(v)} width={65} tick={{fontSize:11,fill:'#68746b'}}/><Tooltip formatter={v=>money(v)}/><Area type="monotone" dataKey="revenue" stroke="#286343" strokeWidth={2.5} fill="url(#fill)"/></AreaChart></ResponsiveContainer></div>}
-function NetworkView({warehouses=[]}){
-  const [selected,setSelected]=useState(0); const w=warehouses[selected];
-  return <div className="network-view"><div className="panel-title"><div><div className="eyebrow">LOCATION NETWORK</div><h3>Warehouse capacity</h3></div><Waypoints size={20}/></div>
-    <div className="warehouse-art"><IsoWarehouse variant={selected}/></div>
-    {w?<><select aria-label="Select warehouse" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{warehouses.map((x,i)=><option value={i} key={x.id}>{x.name}</option>)}</select><div className="capacity"><strong>{Math.round(Number(w.used)/w.capacity*100)}%</strong><span>Capacity used</span></div><div className="track"><i style={{width:Math.min(100,Number(w.used)/w.capacity*100)+'%'}}/></div></>:<p>No warehouses available.</p>}
-  </div>
-}
-function Dashboard(){
+function Dashboard({user}){
   const [data,setData]=useState(null),[error,setError]=useState(''),[version,setVersion]=useState(0),[slow,setSlow]=useState(false);
   useEffect(()=>{
     let live=true;
@@ -98,22 +91,22 @@ function Dashboard(){
     return()=>{live=false;clearTimeout(timer);controller.abort();};
   },[version]);
   if(error)return <div className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></div>;
-  if(!data)return <div role="status"><p>Loading command center…</p>{slow&&<><p>The server may be waking up. This can take about a minute.</p><button className="outline" onClick={()=>setVersion(v=>v+1)}>Retry</button></>}</div>;
-  return <DashboardVisual data={data} refresh={()=>setVersion(v=>v+1)}/>;
+  if(!data)return <div role="status"><p>Loading dashboard…</p><div className="sm-skeleton"/>{slow&&<><p>The server may be waking up. This can take about a minute.</p><button className="outline" onClick={()=>setVersion(v=>v+1)}>Retry</button></>}</div>;
+  return <DashboardVisual user={user} Photo={ProductPhoto} data={data} refresh={()=>setVersion(v=>v+1)}/>;
 }
 const columns={
-  products:['name','sku','category','available','price'],warehouses:['name','location','used','capacity'],
+  products:['name','sku','category','available','warehouse','price','stock'],warehouses:['name','location','used','capacity'],
   orders:['id','customer','warehouse','status','total','created_at'],suppliers:['name','email','lead_days','reliability','fulfillment'],
-  procurement:['id','product','supplier','quantity','unit_cost','status'],transfers:['id','product','origin','destination','quantity','status'],
-  recommendations:['product','quantity','status','created_at'],movements:['product','warehouse','delta_qty','reason','created_at'],audit:['actor','action','created_at'],customers:['name','email'],users:['name','email','role'],automation:['trigger_type','recommendations_created','created_at']
+  procurement:['id','product','supplier','quantity','total','expected','status'],transfers:['id','product','origin','destination','quantity','status'],
+  recommendations:['product','supplier','quantity','status','created_at'],movements:['product','warehouse','delta_qty','reason','created_at'],audit:['actor','action','created_at'],customers:['name','email'],users:['name','email','role'],automation:['trigger_type','recommendations_created','created_at']
 };
 const nextOrder={CONFIRMED:['PROCESSING','CANCELLED'],PROCESSING:['SHIPPED','CANCELLED'],SHIPPED:['DELIVERED']};
 const nextPurchase={PENDING_APPROVAL:['APPROVED','REJECTED'],APPROVED:['SENT'],SENT:['ACCEPTED'],ACCEPTED:['IN_TRANSIT'],IN_TRANSIT:['RECEIVED']};
 const nextTransfer={REQUESTED:['APPROVED','CANCELLED'],APPROVED:['IN_TRANSIT','CANCELLED'],IN_TRANSIT:['RECEIVED']};
 function ProductPhoto({name=''}) {
-  const types=['Wireless Headphones','USB-C Dock','Mechanical Keyboard','Portable SSD','Studio Monitor','Power Bank','Wireless Mouse','HD Webcam'];
+  const types=['Wireless Headphones','USB-C Dock','Mechanical Keyboard','Portable SSD','Studio Monitor','Power Bank','Wireless Mouse','HD Webcam','Earphones','Router','Camera','Laptop','Tablet','Smartwatch','Bluetooth Speaker','Microphone'];
   const i=types.findIndex(t=>name.startsWith(t));
-  return i<0?<span className="mini-icon"><Package size={18}/></span>:<span className="product-photo" role="img" aria-label={name} style={{backgroundPosition:`${(i%4)*100/3}% ${Math.floor(i/4)*100}%`}}/>;
+  return i<0?<span className="mini-icon"><Package size={18}/></span>:<span className="product-photo" role="img" aria-label={name} style={{backgroundPosition:`${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%`}}/>;
 }
 function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;
@@ -122,12 +115,11 @@ function parseCsv(text){
   row.push(field);if(row.some(Boolean))rows.push(row);
   return rows;
 }
-function label(s){return s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());}
-const deskLabels={products:'Inventory catalog',warehouses:'Location network',orders:'Fulfillment desk',suppliers:'Supplier intelligence',procurement:'Purchasing desk',transfers:'Distribution network',customers:'Customer directory',recommendations:'Decision support',movements:'Inventory ledger',automation:'Workflow control',users:'Access management',audit:'Workspace history'};
+function label(s){return ({sku:'SKU',id:'ID',productId:'Product',supplierId:'Supplier',warehouseId:'Warehouse',PENDING_APPROVAL:'Draft',lead_days:'Lead days'})[s]||s.toLowerCase().replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());}
 function ModulePage({module,user}){
   const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState(''),[version,setVersion]=useState(0),[dialog,setDialog]=useState(''),[notice,setNotice]=useState(''),[actionError,setActionError]=useState('');
   const [importItems,setImportItems]=useState([]);
-  const [detail,setDetail]=useState(null),[view,setView]=useState('grid'),[category,setCategory]=useState(''),[warehouse,setWarehouse]=useState(''),[locations,setLocations]=useState([]),[locationError,setLocationError]=useState('');
+  const [detail,setDetail]=useState(null),[view,setView]=useState('table'),[category,setCategory]=useState(''),[warehouse,setWarehouse]=useState(''),[locations,setLocations]=useState([]),[locationError,setLocationError]=useState('');
   const [ledgerProduct,setLedgerProduct]=useState(''),[ledgerWarehouse,setLedgerWarehouse]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
   useEffect(()=>{
     if(module!=='products')return;
@@ -137,7 +129,7 @@ function ModulePage({module,user}){
   },[module,version]);
   const title=modules.find(m=>m[0]===module)?.[1] || label(module);
   useEffect(()=>{let live=true;setRows(null);setError('');setSearch('');api.get('/records/'+module).then(r=>live&&setRows(r.data)).catch(e=>live&&setError(errorText(e)));return()=>{live=false}},[module,version]);
-  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice('Changes saved.');setVersion(v=>v+1);setDialog('');setDetail(null);}catch(e){setActionError(errorText(e));}}
+  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice(path.startsWith('/recommendations/')&&body.status==='APPROVED'?<Link to="/app/procurement">Draft created · View purchase orders →</Link>:'Changes saved.');setVersion(v=>v+1);setDialog('');setDetail(null);}catch(e){setActionError(errorText(e));}}
   async function download(kind,id){try{const r=await api.get('/documents/'+kind+'/'+id,{responseType:'blob'});const url=URL.createObjectURL(r.data);const a=document.createElement('a');a.href=url;a.download=kind+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setActionError(errorText(e));}}
   function exportCsv(){
     const quote=v=>'"'+String(v??'').replaceAll('"','""').replace(/^[=+@\t\r]/,"'$&")+'"';
@@ -157,16 +149,16 @@ function ModulePage({module,user}){
     }catch(e){setActionError(e.message);}
   }
   const locationNames=[...new Set(locations.map(r=>r.warehouse))];
-  const filtered=(rows||[]).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))
+  const [status,setStatus]=useState('');
+  const filtered=(rows||[]).filter(r=>!status||status===r.status).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))
     .filter(r=>module!=='movements'||((!ledgerProduct||r.product===ledgerProduct)&&(!ledgerWarehouse||r.warehouse===ledgerWarehouse)&&(!from||String(r.created_at).slice(0,10)>=from)&&(!to||String(r.created_at).slice(0,10)<=to)))
     .filter(r=>module!=='products'||!category||r.category===category)
     .filter(r=>module!=='products'||!warehouse||locations.some(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse))
     .map(r=>module==='products'&&warehouse?{...r,available:locations.filter(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse).reduce((n,l)=>n+Number(l.available),0)}:r);
   const cols=columns[module]||[];
-  const editorial=['products','suppliers','customers','warehouses','orders','procurement','transfers','recommendations','automation','movements'].includes(module);
-  const curatedEmpty=['products','suppliers','customers'].includes(module)&&rows!==null&&rows.length===0&&!error;
   return <>
-    <div className={editorial?'page-head sm-editorial-head sm-editorial-'+module:'page-head'}><div><div className="eyebrow"><span className="rule"/> {deskLabels[module]||'Operations desk'}</div><h1>{title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',customers:'Customer relationships and purchase history.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
+    <div className={"page-head head-"+module}><div className="module-title"><h1>{{suppliers:'Suppliers',forecast:'Demand Forecast',recommendations:'Restock Recommendations',automation:'Automation Rules',users:'Team & Permissions'}[module]||title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',customers:'Customer relationships and purchase history.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
+    {['products','warehouses','orders','customers','suppliers','procurement'].includes(module)&&<img className="module-photo" alt="" src={'/assets/'+(module==='warehouses'?'warehouse-interior.jpg':module+'.webp')}/>}
     <div className="actions"><button className="outline" aria-label="Refresh records" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></button>{module==='products'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('product')}><Plus size={17}/> Add product</button>}{module==='orders'&&['ADMIN','SALES'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('order')}><Plus size={17}/> Create order</button>}
     {module==='procurement'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('procurement')}>New purchase</button>}
     {module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('transfers')}>Request transfer</button>}
@@ -185,27 +177,26 @@ function ModulePage({module,user}){
       <label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" min={from||undefined} value={to} onChange={e=>setTo(e.target.value)}/></label>
       <button className="sm-button" onClick={()=>{setLedgerProduct('');setLedgerWarehouse('');setFrom('');setTo('');}}>Clear filters</button>
     </div>}
-    {curatedEmpty&&<WorkspaceEmpty module={module} canEdit={user.role==='ADMIN'} onAdd={()=>setDialog(module==='products'?'product':'directory')}/>}
-    {rows&&!curatedEmpty&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
-    {module==='suppliers'&&!curatedEmpty&&<SupplierComparison admin={user.role==='ADMIN'}/>}
+    {rows&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
+    {module==='suppliers'&&<SupplierComparison key={version} admin={user.role==='ADMIN'}/>}
     {module==='automation'&&<AutomationSettings run={()=>action('/intelligence/scan')}/>}
 
-    {!curatedEmpty&&<section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{module==='products'?'Product catalog':title+' records'}</h3></div><label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    <section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{{products:'Product catalog',orders:'Order history',users:'Team members',suppliers:'Supplier directory',movements:'Stock changes',automation:'Scan history',recommendations:'Decisions'}[module]||title}</h3></div>{cols.includes('status')&&<select aria-label="Filter status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(rows?.map(r=>r.status))].map(s=><option value={s} key={s}>{label(s)}</option>)}</select>}<label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
     {module==='products'&&<div className="sm-filter-row">
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set((rows||[]).map(r=>r.category))].map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Warehouse<select value={warehouse} disabled={!!locationError} onChange={e=>setWarehouse(e.target.value)}><option value="">All warehouses</option>{locationNames.map(n=><option key={n}>{n}</option>)}</select></label>
       <div className="sm-view-toggle"><button className={view==='grid'?'active':''} onClick={()=>setView('grid')}>Grid</button><button className={view==='table'?'active':''} onClick={()=>setView('table')}>Table</button></div>
       {locationError&&<small>Warehouse filter unavailable: {locationError}</small>}
     </div>}
-    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<div className="sm-skeleton" role="status" aria-label="Loading records"/>:module==='products'&&view==='grid'?<InventoryCatalog rows={filtered} Photo={ProductPhoto} open={setDetail}/>:!filtered.length?<p>No matching records.</p>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}<th>Details</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i}>{cols.map(c=><td key={c}>{c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
+    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<div className="sm-skeleton" role="status" aria-label="Loading records"/>:module==='products'&&view==='grid'?<InventoryCatalog rows={filtered} Photo={ProductPhoto} open={setDetail}/>:!filtered.length?<p>No matching records.</p>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}<th>Details</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i} onClick={e=>{if(!e.target.closest('button'))setDetail(r)}}>{cols.map(c=><td key={c}>{c==='name'&&module==='products'?<span className="item-name"><ProductPhoto name={r.name}/>{r.name}</span>:c==='warehouse'&&module==='products'?warehouse||locations.filter(l=>l.product_id===r.id&&l.quantity>0).map(l=>l.warehouse.replace(/ Distribution$/,'')).join(', ')||'—':c==='stock'?<span className={'pill '+(r.available<=r.threshold_qty?'warn':'')}>{r.archived?'Archived':r.available<=r.threshold_qty?'Low stock':'In stock'}</span>:c==='expected'?['REJECTED','RECEIVED'].includes(r.status)?'—':new Date(Date.parse(r.created_at)+r.lead_days*86400000).toLocaleDateString('en-GB')+' est.':c==='created_at'?String(r[c]).slice(0,16).replace('T',' '):c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
       {module==='products'&&<td><button className="textbtn" onClick={()=>setDialog('label:'+r.id)}>Label</button>{user.role==='ADMIN'&&!r.archived&&<><button className="textbtn" onClick={()=>setDialog('edit:'+r.id)}>Edit</button><button className="textbtn" onClick={()=>setDialog('archive:'+r.id)}>Archive</button></>}</td>}
-      {module==='orders'&&<td><button className="textbtn" onClick={()=>download('invoice',r.id)}>Invoice PDF</button>{['ADMIN','SALES','WAREHOUSE'].includes(user.role)&&(nextOrder[r.status]||[]).map(s=><button className="textbtn" key={s} onClick={()=>action('/orders/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
+      {module==='orders'&&<td><button className="textbtn" onClick={()=>download('invoice',r.id)}>Invoice PDF</button>{['ADMIN','SALES','WAREHOUSE'].includes(user.role) &&(nextOrder[r.status]||[]).map(s=><button className="textbtn" key={s} onClick={()=>action('/orders/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='procurement'&&<td>{user.role!=='SUPPLIER'&&<button className="textbtn" onClick={()=>download('purchase',r.id)}>PDF</button>}{['ADMIN','WAREHOUSE','SUPPLIER'].includes(user.role)&&(user.role==='SUPPLIER'?(r.status==='SENT'?['ACCEPTED','REJECTED']:r.status==='ACCEPTED'?['IN_TRANSIT']:[]):(nextPurchase[r.status]||[])).filter(s=>user.role==='ADMIN'||!['APPROVED','REJECTED'].includes(s)||user.role==='SUPPLIER').map(s=><button className="textbtn" key={s} onClick={()=>action('/procurement/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='transfers'&&<td>{['ADMIN','WAREHOUSE'].includes(user.role)&&(nextTransfer[r.status]||[]).filter(s=>user.role==='ADMIN'||s!=='APPROVED').map(s=><button className="textbtn" key={s} onClick={()=>action('/transfers/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
-      {module==='recommendations'&&<td>{user.role==='ADMIN'&&r.status==='PENDING'&&['APPROVED','REJECTED'].map(s=><button className="textbtn" key={s} onClick={()=>action('/recommendations/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
+      {module==='recommendations'&&<td>{user.role==='ADMIN'&&r.status==='PENDING'&&['APPROVED','REJECTED'].map(s=><button className="textbtn" key={s} onClick={()=>action('/recommendations/'+r.id+'/status',{status:s})}>{s==='APPROVED'?'Approve draft':'Dismiss'}</button>)}</td>}
       <td><button className="textbtn" onClick={()=>setDetail(r)}>Details</button></td>
-    </tr>)}</tbody></table></div>}</section>}
-    <RecordDrawer record={detail} module={module} close={()=>setDetail(null)} actions={
+    </tr>)}</tbody></table></div>}</section>
+    <RecordDrawer locations={locations} record={detail} module={module} close={()=>setDetail(null)} actions={
       detail&&module==='products'?[{label:'Barcode / QR',run:()=>{setDetail(null);setDialog('label:'+detail.id);}},...(user.role==='ADMIN'&&!detail.archived?[{label:'Edit product',run:()=>{setDetail(null);setDialog('edit:'+detail.id);}}]:[])]:
       detail&&module==='orders'?[{label:'Invoice PDF',run:()=>download('invoice',detail.id)},...(['ADMIN','SALES','WAREHOUSE'].includes(user.role)?(nextOrder[detail.status]||[]).map(s=>({label:label(s),run:()=>action('/orders/'+detail.id+'/status',{status:s})})):[])]:
       detail&&module==='procurement'&&user.role!=='SUPPLIER'?[{label:'Purchase PDF',run:()=>download('purchase',detail.id)},...(['ADMIN','WAREHOUSE'].includes(user.role)?(nextPurchase[detail.status]||[]).filter(s=>user.role==='ADMIN'||!['APPROVED','REJECTED'].includes(s)).map(s=>({label:label(s),run:()=>action('/procurement/'+detail.id+'/status',{status:s})})):[])]:
@@ -230,7 +221,7 @@ function AutomationSettings({run}){
   const [enabled,setEnabled]=useState(null),[error,setError]=useState('');
   useEffect(()=>{api.get('/intelligence/schedule').then(r=>setEnabled(r.data.enabled)).catch(e=>setError(errorText(e)));},[]);
   async function toggle(){try{await api.post('/intelligence/schedule',{enabled:!enabled});setEnabled(!enabled);setError('');}catch(e){setError(errorText(e));}}
-  return <section className="panel insight comparison"><div className="eyebrow light"><Zap size={15}/> STOCK MONITOR</div><h3>Scheduled stock scan</h3><p>Check inventory and demand estimates every hour. New recommendations require administrator approval.</p>{error&&<p className="error">{error}</p>}<div className="actions"><button className="outline" disabled={enabled===null} onClick={toggle}>{enabled?'Pause schedule':'Enable schedule'}</button><button className="lime" onClick={run}>Run scan now</button></div></section>
+  return <section className="panel insight comparison" style={{marginTop:16}}><div className="eyebrow light"><Zap size={15}/> STOCK MONITOR</div><h3>Scheduled stock scan</h3><p>Check inventory and demand estimates every hour. New recommendations require administrator approval.</p>{error&&<p className="error">{error}</p>}<div className="actions"><button className="outline" disabled={enabled===null} onClick={toggle}>{enabled?'Pause schedule':'Enable schedule'}</button><button className="lime" onClick={run}>Run scan now</button></div></section>
 }
 function ProductLabel({product,close}){
   const barcode=useRef(null),qr=useRef(null);
@@ -254,10 +245,6 @@ function ScanSku({close,found}){
     }catch(e){setError('Camera access was unavailable. Enter the SKU manually.');}
   }
   return <Modal title="Scan product SKU" close={close}><p>Use a USB scanner, enter a SKU, or start the camera.</p><video ref={video} className={active?'scan-video':'hidden-video'} muted playsInline/><form onSubmit={e=>{e.preventDefault();found(value.trim());}}><label>SKU<input autoFocus value={value} onChange={e=>setValue(e.target.value)} required/></label>{error&&<p className="error">{error}</p>}<button className="dark">Find product</button><button type="button" className="outline" onClick={camera} disabled={active}>Start camera</button></form></Modal>
-}
-function StatusBoard({module,rows}){
-  const stages=module==='orders'?['CONFIRMED','PROCESSING','SHIPPED','DELIVERED']:module==='procurement'?['PENDING_APPROVAL','APPROVED','SENT','ACCEPTED','IN_TRANSIT','RECEIVED']:['REQUESTED','APPROVED','IN_TRANSIT','RECEIVED'];
-  return <section className="status-board"><div className="eyebrow">WORKFLOW STAGES</div><div className="stage-list">{stages.map((s,i)=><div className="stage" key={s}><span>{String(i+1).padStart(2,'0')}</span><strong>{label(s)}</strong><b>{rows.filter(r=>r.status===s).length}</b>{i<stages.length-1&&<ChevronRight size={15}/>}</div>)}</div></section>
 }
 function SupplierComparison({admin}){
   const [products,setProducts]=useState([]),[selected,setSelected]=useState(''),[scores,setScores]=useState([]),[weights,setWeights]=useState(null),[error,setError]=useState('');
@@ -299,25 +286,6 @@ function OrderForm({close,save}){
     {lines.map(i=><div className="order-line" key={i}><label>Product<select name={'product'+i} required>{options[2].filter(p=>!p.archived).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Quantity<input name={'quantity'+i} type="number" min="1" defaultValue="1" required/></label>{lines.length>1&&<button type="button" onClick={()=>setLines(l=>l.filter(x=>x!==i))} aria-label="Remove line"><X size={16}/></button>}</div>)}
     <button type="button" className="outline" onClick={()=>setLines(l=>[...l,Math.max(...l)+1])}><Plus size={16}/> Add line</button><button className="dark full">Confirm order</button></form>}</Modal>
 }
-function Forecast(){
-  const [rows,setRows]=useState(null),[error,setError]=useState('');
-  useEffect(()=>{api.get('/intelligence/forecast').then(r=>setRows(r.data)).catch(e=>setError(errorText(e)));},[]);
-  const sorted=(rows||[]).slice().sort((a,b)=>b.reorder-a.reorder);
-  return <><div className="page-head"><div><div className="eyebrow"><span className="rule"/> PLANNING</div><h1>Demand outlook</h1><p>Estimates based on shipped and delivered orders.</p></div></div>
-    <div className="panel insight"><div className="eyebrow light">METHODOLOGY</div><h3>Sales velocity estimates</h3><p>Daily sales use the last 30 days. Reorder estimates cover minimum supplier lead time plus the product threshold, less available and incoming stock. Coverage is unavailable when sales are zero.</p></div>
-    <section className="panel lower"><div className="panel-title"><h3>Reorder priorities</h3><span className="pill">30-day history</span></div>{error?<p className="error">{error}</p>:!rows?<p>Loading estimates…</p>:<div className="table-scroll"><table><thead><tr>{['Product','Daily units','7-day average','Coverage','Reorder estimate'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{sorted.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.daily}</td><td>{r.average7}</td><td>{r.coverageDays==null?'No sales history':r.coverageDays+' days'}</td><td><span className="status">{r.reorder}</span></td></tr>)}</tbody></table></div>}</section></>
-}
-function Copilot(){
-  const [configured,setConfigured]=useState(null),[question,setQuestion]=useState(''),[history,setHistory]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  useEffect(()=>{api.get('/intelligence/config').then(r=>setConfigured(r.data.configured)).catch(e=>setError(errorText(e)));},[]);
-  async function ask(q){if(!q.trim()||busy||!configured)return;setQuestion('');setBusy(true);setError('');try{const {data}=await api.post('/intelligence/ask',{question:q});setHistory(h=>[...h,{question:q,...data}]);}catch(e){setError(errorText(e));}finally{setBusy(false);}}
-  return <><div className="page-head"><div><div className="eyebrow"><span className="rule"/> INTELLIGENCE WORKSPACE</div><h1>AI Copilot</h1><p>Ask questions grounded in your business data.</p></div></div>
-    <div className="copilot-layout"><section className="panel chat"><div className="copilot-banner"><Sparkles size={25}/><div><h3>StockMind Copilot</h3><p>Business data analysis</p></div></div>
-    {!configured&&configured!==null&&<p className="error">Gemini configuration required. Set GEMINI_API_KEY on the backend.</p>}
-    <div className="chat-history">{history.length?history.map((h,i)=><article key={i}><strong>{h.question}</strong><p>{h.answer}</p><small>Supporting evidence</small><ul>{h.evidence?.map((e,j)=><li key={j}>{e}</li>)}</ul></article>):<p>Ask about stock levels, supplier performance or recent sales.</p>}{busy&&<p>Analyzing business data…</p>}</div>
-    {error&&<p className="error">{error}</p>}<form onSubmit={e=>{e.preventDefault();ask(question);}}><label>Your question<input value={question} maxLength={1000} onChange={e=>setQuestion(e.target.value)} placeholder="Which products need reordering?" required/></label><button className="dark" disabled={!configured||busy}>Ask Copilot <ArrowRight size={16}/></button></form></section>
-    <aside className="panel"><div className="eyebrow">SUGGESTED QUESTIONS</div>{['Which products should I reorder?','How have sales performed recently?','Which suppliers have the strongest reliability?'].map(q=><button className="suggestion" disabled={!configured||busy} onClick={()=>ask(q)} key={q}>{q}<ArrowRight size={15}/></button>)}</aside></div></>
-}
 function NotificationBell(){
   const [items,setItems]=useState([]),[open,setOpen]=useState(false),[error,setError]=useState('');
   useEffect(()=>{
@@ -333,22 +301,41 @@ function NotificationBell(){
   return <div className="notification-wrap"><button className="iconbtn" aria-label="Notifications" aria-expanded={open} onClick={()=>setOpen(!open)}><Bell size={18}/></button>
     {open&&<div className="notification-pop"><strong>Notifications</strong>{error?<p>{error}</p>:items.length?items.map(n=><div key={n.id}><p>{n.message}</p><small>{String(n.created_at).slice(0,16)}</small></div>):<p>No notifications yet.</p>}</div>}</div>
 }
+function Profile({user}){
+  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  async function demo(){
+    setBusy(true);
+    try{
+      if(user.demo){setToken(sessionStorage.getItem('stockmind.owner'));sessionStorage.removeItem('stockmind.owner')}
+      else {
+        const {data}=await api.post('/auth/demo');
+        sessionStorage.setItem('stockmind.owner',getToken());setToken(data.token)
+      }
+      location.assign('/app/overview');
+    }catch(e){setMessage(errorText(e));setBusy(false)}
+  }
+  return <section className="sm-panel"><h1>{user.name}</h1><p>{user.demo?'Fictional demo':user.email} · {user.role}</p>
+    {user.role==='ADMIN'&&<><hr/><h3>Northstar Electronics</h3><p>Explore a private fictional business. Your practice orders and stock changes stay in this demo.</p>
+    <button className="dark" disabled={busy} onClick={demo}>{busy?'Switching workspace…':user.demo?'Exit demo':'Open demo workspace'}</button>{message&&<p role="alert">{message}</p>}</>}
+  </section>
+}
 function Workspace({user,logout}){
   const {module='overview'}=useParams();
   const visible=modules.filter(m=>user.role==='SUPPLIER'?m[0]==='procurement':!['audit','users','automation'].includes(m[0])||user.role==='ADMIN');
   if(user.role==='SUPPLIER'&&module!=='procurement')return <Navigate to="/app/procurement" replace/>;
   if(!modules.some(m=>m[0]===module))return <Navigate to="/app/overview" replace/>;
   return <WorkspaceFrame modules={modules} visible={visible} module={module} user={user} logout={logout} notifications={user.role!=='SUPPLIER'?<NotificationBell/>:null}>
-    {module==='overview'?<Dashboard/>:module==='forecast'?<DemandDesk/>:module==='copilot'?<CopilotDesk/>:<ModulePage module={module} user={user}/>}
+    <React.Suspense fallback={<div className="sm-skeleton"/>}>{module==='settings'?<Profile user={user}/>:module==='overview'?<Dashboard user={user}/>:module==='forecast'?<DemandDesk/>:module==='copilot'?<CopilotDesk/>:<ModulePage module={module} user={user}/>}</React.Suspense>
   </WorkspaceFrame>;
 }
 function App(){
-  const [user,setUser]=useState(null),[login,setLogin]=useState(false),[checking,setChecking]=useState(!!getToken()); const navigate=useNavigate();
-  useEffect(()=>{if(!getToken())return;api.get('/auth/me').then(({data})=>setUser(data)).catch(()=>setToken(null)).finally(()=>setChecking(false));},[]);
+  const [sessionError,setSessionError]=useState(''),[user,setUser]=useState(null),[login,setLogin]=useState(false),[checking,setChecking]=useState(!!getToken()); const navigate=useNavigate();
+  useEffect(()=>{if(!getToken())return;api.get('/auth/me').then(({data})=>setUser(data)).catch(e=>{if(e.response?.status===401)setToken(null);else setSessionError(errorText(e))}).finally(()=>setChecking(false));},[]);
   useEffect(()=>{const expired=()=>{setUser(null);navigate('/');};window.addEventListener('stockmind-session-expired',expired);return()=>window.removeEventListener('stockmind-session-expired',expired);},[navigate]);
   function success(data){setUser(data);setLogin(false);navigate(data.role==='SUPPLIER'?'/app/procurement':'/app/overview');}
-  function logout(){setToken(null);setUser(null);navigate('/');}
-  if(checking)return <p>Checking session…</p>;
+  function logout(){sessionStorage.removeItem("stockmind.owner");setToken(null);setUser(null);navigate('/');}
+  if(sessionError)return <section className="sm-panel"><p>{sessionError}</p><button className="dark" onClick={()=>location.reload()}>Retry connection</button></section>;
+  if(checking)return <section className="sm-panel"><p>Connecting to StockMind… The server may be waking up.</p><div className="sm-skeleton"/></section>;
   return <><Routes><Route path="/" element={<Landing open={()=>user?navigate(user.role==='SUPPLIER'?'/app/procurement':'/app/overview'):setLogin(true)}/>}/><Route path="/app/:module" element={user?<Workspace user={user} logout={logout}/>:<Landing open={()=>setLogin(true)}/>}/><Route path="*" element={<Navigate to="/"/>}/></Routes>{login&&<Login close={()=>setLogin(false)} success={success}/>}</>
 }
-createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><MotionConfig reducedMotion="user"><App/></MotionConfig></BrowserRouter>);

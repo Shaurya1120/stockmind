@@ -1,111 +1,59 @@
 # StockMind AI
 
-StockMind is a supply chain workspace for a fictional electronics distributor. It connects inventory, customer orders, purchasing, transfers, demand estimates and human-reviewed stock recommendations.
+An electronics distributor can buy from suppliers, track stock by warehouse, reserve units for customer orders and review restocking suggestions in one workspace. Every purchase requires human approval.
 
-## Start with Docker
+[Open StockMind](https://stockmind-beta-six.vercel.app) · [Interview guide](INTERVIEW_GUIDE.md) · [API reference](docs/API_REFERENCE.md)
 
-Install Docker with Compose. Copy `.env.example` to `.env`, replace all three example secrets with unique values and leave `DEMO_SEED=true` only for a local demonstration.
+![Dashboard with fictional Northstar Electronics records](docs/workspace/overview.png)
 
-```sh
-docker compose up --build
-```
+| Inventory | Warehouses | Orders |
+|---|---|---|
+| ![Inventory](docs/workspace/products.png) | ![Warehouses](docs/workspace/warehouses.png) | ![Orders](docs/workspace/orders.png) |
 
-Open http://localhost:5173. The backend runs at http://localhost:8080 and Swagger is at http://localhost:8080/swagger-ui.html. The first startup runs Flyway and seeds the fictional workspace when enabled.
+| Suppliers & Purchases | Demand & Insights | AI Assistant |
+|---|---|---|
+| ![Suppliers](docs/workspace/suppliers.png) | ![Demand](docs/workspace/forecast.png) | ![Assistant in database mode](docs/workspace/copilot.png) |
 
-Demo accounts are `admin@stockmind.demo`, `warehouse@stockmind.demo`, `sales@stockmind.demo` and `supplier@stockmind.demo`. Each uses `StockMindDemo2026!`. Disable seeding and use a fresh database for any non-demo environment. Disabling the flag does not remove existing demo accounts.
+## Try a private demo
 
-## Run separately
+Choose **Sign in → Create a workspace** or sign in with an existing admin account. Go to **Settings → Profile → Open demo workspace**. A separate organization stores fictional records for that admin. Allow extra time for the first request on a sleeping server. Settings → Exit demo restores your original session if it is still valid.
 
-Requirements are Java 17, Maven 3.9+, Node 22+, npm and MySQL 8. Create a database named `stockmind` and a database user with permissions on it. Set environment variables in the backend shell.
-
-```powershell
-$env:DB_URL="jdbc:mysql://localhost:3306/stockmind?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-$env:DB_USER="stockmind"
-$env:DB_PASSWORD="<your database password>"
-$env:JWT_SECRET="<random secret of at least 32 bytes>"
-$env:DEMO_SEED="true"
-Set-Location backend
-mvn spring-boot:run
-```
-
-In another shell, from the project root run `cd frontend`, `npm ci`, then `npm run dev`. Vite proxies API requests to port 8080. Set `VITE_API_URL` at build time when using a separate API origin. Set `FRONTEND_ORIGIN` on the backend to the exact browser origin.
-
-## Configuration
-
-| Variable | Purpose |
-| --- | --- |
-| DB_URL, DB_USER, DB_PASSWORD | JDBC connection and credentials |
-| JWT_SECRET | Required signing key, at least 32 bytes |
-| DEMO_SEED | Enables fictional seed records, defaults to false |
-| GEMINI_API_KEY | Optional Gemini API key |
-| GEMINI_MODEL | Gemini model identifier |
-| FRONTEND_ORIGIN | Allowed browser origin |
-| MYSQL_ROOT_PASSWORD | Compose MySQL root password |
-
-Copilot requires a Gemini key. Business metrics and the submitted question are sent to Google when a user asks a question. Review your data handling requirements before enabling it.
+Northstar starts with 20 electronics products, 3 warehouses, 5 suppliers, 10 customers, 60 orders spanning 75 days, 10 purchases and 4 transfers. Opening it again keeps changes. The history stays dated to initialization and will age out of the 30-day charts. A new admin can start a separate demonstration. No shared demo password or startup seed flag is needed. Upgrades leave previously seeded accounts intact. Review access to any legacy demo accounts before public use.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[React and Vite] --> API[Spring REST API]
-  API --> SEC[JWT and role checks]
-  API --> OPS[Transactional operations]
-  OPS --> DB[(MySQL)]
-  API --> AI[Intelligence service]
-  AI --> DB
-  AI --> G[Gemini API]
-  MON[Scheduled stock monitor] --> AI
+  Browser --> Vercel[React and Vite on Vercel]
+  Browser -->|HTTPS and WebSocket| API[Spring Boot on Render]
+  API --> Neon[(PostgreSQL on Neon)]
+  API -->|Optional explanations| Gemini
 ```
 
-The API uses JPA for product persistence and parameterized JDBC for reporting and transactional stock operations. Flyway owns the schema. Order confirmation locks inventory rows in product order, reserves stock and commits the order in one transaction. Shipping converts reservations into ledger movements.
+Spring Security verifies JWTs. Spring transactions protect stock changes. Flyway manages MySQL and PostgreSQL migrations. JDBC handles explicit locks and reporting queries. JPA persists new products. The mobile layout uses tabs and a collapsible menu. Charts load separately from the sign-in page.
 
-## Data relationships
+## Local setup
 
-```mermaid
-erDiagram
-  ORGANIZATIONS ||--o{ USERS : contains
-  ORGANIZATIONS ||--o{ WAREHOUSES : owns
-  ORGANIZATIONS ||--o{ PRODUCTS : owns
-  PRODUCTS ||--o{ INVENTORY : stocked
-  WAREHOUSES ||--o{ INVENTORY : stores
-  INVENTORY ||--o{ STOCK_MOVEMENTS : records
-  CUSTOMERS ||--o{ ORDERS : places
-  ORDERS ||--|{ ORDER_ITEMS : contains
-  PRODUCTS ||--o{ ORDER_ITEMS : ordered
-  SUPPLIERS ||--o{ SUPPLIER_PRODUCTS : quotes
-  PRODUCTS ||--o{ SUPPLIER_PRODUCTS : quoted
-  SUPPLIERS ||--o{ PURCHASE_ORDERS : supplies
-  PRODUCTS ||--o{ PURCHASE_ORDERS : purchased
-```
+With Docker Compose, copy `.env.example` to `.env` and set unique `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD` and `JWT_SECRET` values. Use at least 32 random bytes for the signing secret. Run `docker compose up --build` from the root. This starts MySQL, the backend and the frontend. Open [localhost](http://localhost:5173) and [Swagger](http://localhost:8080/swagger-ui.html).
 
-## Verification
+For separate processes, install Java 17, Maven 3.9+, Node 22 and npm. Create an empty PostgreSQL or MySQL database. Configure the backend variables below. Run `mvn spring-boot:run` in `backend`, then `npm ci` and `npm run dev` in `frontend`. Use localhost port 5173. Vite proxies the API to port 8080.
 
-Run `mvn -B -ntp test` in backend and `npm run build` in frontend. The MySQL concurrency test is opt-in. Set `MYSQL_TEST_URL`, `MYSQL_TEST_USER` and `MYSQL_TEST_PASSWORD` to a **disposable MySQL 8 database**, then run Maven tests. The test creates persistent test records and runs migrations.
+| Variable | Where and why |
+|---|---|
+| `DB_URL` | Backend JDBC URL or standard Neon PostgreSQL URI including credentials and TLS settings |
+| `DB_USER`, `DB_PASSWORD` | Backend credentials for JDBC URLs |
+| `FLYWAY_LOCATIONS` | Set `classpath:db/postgresql` for PostgreSQL. MySQL uses the default `classpath:db/migration` |
+| `JWT_SECRET` | Backend signing secret |
+| `FRONTEND_ORIGIN` | Exact frontend origin allowed for HTTP and WebSocket traffic |
+| `PORT` | Backend HTTP port, default 8080 |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional server-side settings. Default model is `gemini-3.8-flash` |
+| `VITE_API_URL` | Vercel build variable pointing to the Render API including `/api/v1` |
+| `VITE_WS_URL` | Optional WebSocket origin. Otherwise derived from the API origin |
 
-## Deployment
+For Gemini, open the StockMind web service in Render, choose **Environment**, add `GEMINI_API_KEY` and deploy. Use a model your account can access. Never put the key in Vercel frontend variables. Ask a suggested question and check for a successful `/intelligence/ask` response. The configuration check only checks key presence. With no key, `/intelligence/facts` returns clearly labeled database results. Only enable Gemini when sending the question and selected business facts to Google is appropriate.
 
-### Single Render service
+## Verification and deployment
 
-The root `Dockerfile` builds the React app into the Spring Boot JAR. The `render.yaml` Blueprint deploys both under one Render URL, including API and WebSocket routes. Set `DB_URL` in Render to the Neon PostgreSQL connection URI. Alternatively, use a TLS-enabled JDBC URL with `DB_USER` and `DB_PASSWORD`. Render generates `JWT_SECRET`. The frontend uses same-origin API requests and the service's external URL for WebSocket origin checks. Keep `DEMO_SEED` disabled in production. Set `GEMINI_API_KEY` in Render to enable Copilot.
+Run `npm run build` in `frontend`. Run `mvn test` in `backend`. To include integration tests, set `MYSQL_TEST_URL` to a **disposable** JDBC database, `MYSQL_TEST_USER` and `MYSQL_TEST_PASSWORD` to test credentials, and the PostgreSQL Flyway location when applicable. These historical variable names work with either driver. The tests create durable fixtures. CI supplies an isolated PostgreSQL service.
 
-Render's free web services have ephemeral filesystems and can sleep when idle. The Render Blueprint selects PostgreSQL migrations. Local Compose continues to use MySQL. Paid hosting requires your approval. The PostgreSQL deployment requires live integration verification.
-
-The earlier [Vercel frontend](https://stockmind-beta-six.vercel.app) is a standalone preview and displays a connection notice. The source is available at [GitHub](https://github.com/Shaurya1120/stockmind).
-
-Keep database credentials and signing keys in Render's secret settings. The free Render web service may sleep when idle. Hosting and database charges depend on the chosen plans.
-
-Build the frontend with `npm ci && npm run build` and host the dist directory with SPA fallback. Run the Spring Boot JAR produced by `mvn package` on a Java 17 host connected to managed MySQL. Supply secrets through the host environment, require TLS and restrict database access. Configure the frontend API URL and backend CORS origin. Never enable demo seeding in production.
-
-## Limitations
-
-MySQL migrations, authentication, concurrent reservation, tenant isolation, PDF generation and the approval-to-receipt workflow were tested against MySQL 8.4.6. The landing page, dashboard and inventory were inspected in Chrome. Docker Compose and live Gemini access remain unverified. Camera scanning requires a browser supporting BarcodeDetector and a secure context.
-
-Warehouse-manager assignment restrictions, supplier self-service quotation editing and persistent Copilot conversations remain pending. Scheduled stock scans can be paused or run manually. See [feature status](docs/FEATURE_STATUS.md).
-
-## Further reading
-
-- [Project explained](docs/PROJECT_EXPLAINED.md)
-- [Interview questions](docs/INTERVIEW_QUESTIONS.md)
-- [Demo script](docs/DEMO_SCRIPT.md)
-- [API reference](docs/API_REFERENCE.md)
+Render uses the root Dockerfile and `render.yaml`. Deploy the backend first so Flyway can apply V6. Vercel uses `frontend` as its root with `npm ci`, `npm run build` and `dist`. Check `/api/v1/health` and the authenticated demo flow after rollout. The warehouse cutaway is illustrative. Counts and charts use API data. Module photos, product contact sheet and cutaway are generated local WebP assets.
