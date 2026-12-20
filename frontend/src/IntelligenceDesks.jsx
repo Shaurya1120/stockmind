@@ -37,6 +37,12 @@ export function DemandDesk(){
   const priorities=(products||[]).slice().sort((a,b)=>b.reorder-a.reorder);
   return <div className="sm-desk">
     <div className="sm-title-row"><div><span className="sm-kicker">Planning intelligence</span><h1>Demand outlook</h1></div><button className="sm-button" onClick={()=>setVersion(v=>v+1)}>Refresh</button></div>
+    <section className="sm-planning-strip">
+      <div><span className="sm-kicker">Planning horizon</span><h2>Demand intelligence</h2><p>Sales velocity and replenishment priorities across the workspace.</p></div>
+      <div className="sm-planning-metrics"><div><small>Products tracked</small><strong>{products?.length??'—'}</strong></div>
+        <div><small>Reorder priorities</small><strong>{products?products.filter(p=>p.reorder>0).length:'—'}</strong></div>
+        <div><small>Estimate horizon</small><strong>14 days</strong></div></div>
+    </section>
     {error&&<div className="sm-error" role="alert">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></div>}
     <section className="sm-panel">
       <div className="sm-panel-head"><div><span className="sm-kicker">Sales velocity</span><h3>Demand trend</h3></div><span className="sm-chip">30 days + 14 day estimate</span></div>

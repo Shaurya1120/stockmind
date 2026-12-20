@@ -6,6 +6,8 @@ The application redesign was pushed to [GitHub](https://github.com/Shaurya1120/s
 
 ## Design and functionality
 
+The follow-up dashboard refresh adds a dark navigation rail, a live warehouse capacity panel, revenue sparkline, order lifecycle summary, a darker warehouse visualization, supplier profiles and a demand planning summary.
+
 - Rebuilt the landing page and workspace navigation with a responsive, collapsible sidebar, grouped routes, search palette, profile, notifications and connection status.
 - Command center combines live metrics, revenue history, stock attention, recent activity and an interactive warehouse schematic.
 - Warehouses show capacity comparisons, selectable locations, illustrative storage zones and recent movement totals. The schematic represents capacity from the API; rack placement and zones are illustrative.

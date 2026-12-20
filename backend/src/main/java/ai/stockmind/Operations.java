@@ -53,6 +53,7 @@ public class Operations {
         result.put("revenue",money("SELECT COALESCE(SUM(total),0) FROM orders WHERE org_id=? AND status IN ('SHIPPED','DELIVERED')",org));
         result.put("profit",money("SELECT COALESCE(SUM((oi.unit_price-oi.unit_cost)*oi.quantity),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.org_id=? AND o.status IN ('SHIPPED','DELIVERED')",org));
         result.put("activeOrders",count("SELECT COUNT(*) FROM orders WHERE org_id=? AND status IN ('CONFIRMED','PROCESSING','SHIPPED')",org));
+        result.put("orderStages",db.queryForList("SELECT status,COUNT(*) AS count FROM orders WHERE org_id=? GROUP BY status",org));
         result.put("lowStock",count("SELECT COUNT(*) FROM (SELECT p.id FROM products p LEFT JOIN inventory i ON i.product_id=p.id WHERE p.org_id=? AND p.archived=FALSE GROUP BY p.id,p.threshold_qty HAVING COALESCE(SUM(i.quantity-i.reserved),0)<=p.threshold_qty) x",org));
         result.put("pending",count("SELECT COUNT(*) FROM purchase_orders WHERE org_id=? AND status='PENDING_APPROVAL'",org));
         result.put("suppliers",count("SELECT COUNT(*) FROM suppliers WHERE org_id=?",org));

@@ -21,7 +21,7 @@ const forecasts=products.map(p=>({...p,daily:4.2,average7:5,coverageDays:12,reor
 const sales=Array.from({length:18},(_,i)=>({day:day(18-i),revenue:18000+((i*7919)%24000)}));
 const fixture={
   '/health':{status:'UP'},'/auth/login':{token:'visual-test-token',name:'Alex Morgan',role:'ADMIN'},'/auth/me':{id:1,name:'Alex Morgan',role:'ADMIN',email:'alex@example.test'},
-  '/dashboard':{inventoryValue:1240000,revenue:684000,profit:182000,activeOrders:12,lowStock:2,pending:2,sales,warehouses,attention:products.filter(p=>p.available<25),activity:[{action:'Purchase submitted for approval',created_at:day(1)},{action:'Stock adjusted',created_at:day(2)}]},
+  '/dashboard':{inventoryValue:1240000,revenue:684000,profit:182000,activeOrders:12,lowStock:2,pending:2,sales,warehouses,orderStages:[{status:'CONFIRMED',count:4},{status:'PROCESSING',count:5},{status:'SHIPPED',count:3},{status:'DELIVERED',count:42}],attention:products.filter(p=>p.available<25),activity:[{action:'Purchase submitted for approval',created_at:day(1)},{action:'Stock adjusted',created_at:day(2)}]},
   '/records/products':products,'/records/warehouses':warehouses,'/records/orders':orders,'/records/suppliers':suppliers,'/records/procurement':procurement,'/records/transfers':transfers,
   '/records/customers':[{id:1,name:'North Retail',email:'north@example.test',order_count:2,purchase_value:41100,last_order_at:day(1)},{id:2,name:'Metro Electronics',email:'metro@example.test',order_count:1,purchase_value:38400,last_order_at:day(2)}],
   '/records/movements':movements,'/records/recommendations':[{id:1,product:'Wireless Headphones',quantity:30,status:'PENDING',created_at:day(1)}],

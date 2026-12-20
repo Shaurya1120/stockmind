@@ -79,20 +79,45 @@ export function RevenueChart({data=[]}){
     <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area type="monotone" dataKey="revenue" stroke="#18866c" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
   </AreaChart></ResponsiveContainer></div>;
 }
+function TrendLine({values=[],color='#18866c'}){
+  if(values.length<2)return null;
+  const max=Math.max(...values),min=Math.min(...values),range=max-min||1;
+  const points=values.map((v,i)=>[3+i*88/(values.length-1),27-(v-min)*23/range].join(',')).join(' ');
+  return <svg className="sm-trend-line" viewBox="0 0 94 32" aria-hidden="true"><polyline points={points} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
+function NetworkPulse({warehouses}){
+  const locations=warehouses.slice(0,3);
+  return <div className="sm-network-pulse">
+    <div className="sm-pulse-head"><span><i/> Network pulse</span><Warehouse size={16}/></div>
+    {locations.length?locations.map(w=><Link to="/app/warehouses" key={w.id} className="sm-pulse-location">
+      <span><strong>{w.name}</strong><small>{num(w.used)} / {num(w.capacity)} units</small></span>
+      <b>{pct(w.used,w.capacity)}%</b><i><em style={{width:Math.min(100,pct(w.used,w.capacity))+'%'}}/></i>
+    </Link>):<p>No locations yet.</p>}
+    <Link to="/app/warehouses" className="sm-pulse-link">Explore warehouse network <ArrowRight size={13}/></Link>
+  </div>;
+}
 export function DashboardVisual({data,refresh}){
   const sales=data.sales||[],warehouses=data.warehouses||[],attention=data.attention||[],activity=data.activity||[];
+  const orderStages=data.orderStages||[];
   return <div className="sm-desk">
-    <div className="sm-title-row"><div><span className="sm-kicker">Executive overview</span><h1>Command center</h1></div><button className="sm-button" onClick={refresh}><Activity size={16}/> Refresh</button></div>
+    <div className="sm-title-row sm-executive-title"><div><span className="sm-kicker">Executive workspace</span><h1>Command center</h1></div><button className="sm-button" onClick={refresh}><Activity size={16}/> Refresh data</button></div>
     <section className="sm-command-hero">
-      <div><span className="sm-hero-tag"><span/> Supply chain intelligence</span><h2>Operations at a glance</h2><p>Monitor the health of your network and act on changing demand.</p></div>
-      <Link to="/app/warehouses" className="sm-hero-link">Explore network <ArrowRight size={16}/></Link>
+      <div className="sm-hero-copy"><span className="sm-hero-tag"><span/> Supply chain intelligence</span><h2>Supply chain command</h2><p>Your operational network, inventory signals and fulfillment activity in one view.</p>
+        <Link to="/app/forecast" className="sm-hero-link">Explore demand outlook <ArrowRight size={16}/></Link>
+      </div>
+      <NetworkPulse warehouses={warehouses}/>
     </section>
     <div className="sm-stats">
       <Stat icon={Boxes} label="Inventory value" value={money(data.inventoryValue)} foot={warehouses.length+' warehouse locations'}/>
-      <Stat icon={BarChart3} label="Revenue" value={money(data.revenue)} foot="Shipped and delivered" tone="blue"/>
+      <div className="sm-metric-with-trend"><Stat icon={BarChart3} label="Revenue" value={money(data.revenue)} foot="Shipped and delivered" tone="blue"/><TrendLine values={sales.map(s=>Number(s.revenue)||0)} color="#3975e8"/></div>
       <Stat icon={Activity} label="Gross profit" value={money(data.profit)} foot="Shipped and delivered" tone="teal"/>
       <Stat icon={Truck} label="Active orders" value={num(data.activeOrders)} foot="In fulfillment" tone="amber"/>
     </div>
+    <section className="sm-fulfillment-strip">
+      <div><span className="sm-kicker">Fulfillment pulse</span><h3>Order lifecycle</h3><small>All recorded orders</small></div>
+      <div className="sm-lifecycle-steps">{['CONFIRMED','PROCESSING','SHIPPED','DELIVERED'].map((s,i)=><div key={s}><span>{String(i+1).padStart(2,'0')}</span><strong>{title(s)}</strong><b>{num(orderStages.find(r=>r.status===s)?.count)}</b></div>)}</div>
+      <Link className="sm-inline" to="/app/orders">View orders <ArrowRight size={14}/></Link>
+    </section>
     <div className="sm-dashboard-grid">
       <section className="sm-panel"><PanelHead eyebrow="Performance" title="Revenue trend"><span className="sm-chip">Last 30 days</span></PanelHead>
         {sales.length?<RevenueChart data={sales}/>:<div className="sm-chart-empty"><BarChart3 size={25}/><strong>No sales history yet</strong><span>Shipped and delivered orders will appear here.</span></div>}
@@ -162,8 +187,15 @@ export function DeskVisual({module,rows=[],user,run,open}){
       </section>
     </div>;
   }
-  if(module==='suppliers')return <section className="sm-panel"><PanelHead eyebrow="Supplier performance" title="Reliability comparison"><span className="sm-chip">{count} suppliers</span></PanelHead>
-    {rows.length?<div className="sm-supplier-bars">{rows.slice().sort((a,b)=>b.reliability-a.reliability).slice(0,8).map(r=><button key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><div className="sm-progress"><i style={{width:Math.min(100,Number(r.reliability))+'%'}}/></div><b>{r.reliability}%</b><ChevronRight size={15}/></button>)}</div>:<p className="sm-empty">No suppliers yet.</p>}</section>;
+  if(module==='suppliers')return <><section className="sm-supplier-showcase"><PanelHead eyebrow="Supply partner directory" title="Supplier profiles"><span className="sm-chip">{count} suppliers</span></PanelHead>
+    <div className="sm-supplier-profiles">{rows.slice().sort((a,b)=>Number(b.reliability)-Number(a.reliability)).slice(0,6).map((r,i)=><button className="sm-supplier-profile" key={r.id} onClick={()=>open(r)}>
+      <span className="sm-supplier-profile-top"><span className="sm-supplier-mark"><Factory size={20}/></span><small>Rank {i+1}</small></span>
+      <strong>{r.name}</strong><span className="sm-supplier-profile-meta"><span><b>{num(r.lead_days)}</b> lead days</span><span><b>{num(r.fulfillment)}%</b> fulfillment</span></span>
+      <span className="sm-supplier-reliability"><span>Reliability</span><b>{num(r.reliability)}%</b><i><em style={{width:Math.min(100,Number(r.reliability)||0)+'%'}}/></i></span>
+      <span className="sm-inline">View supplier <ArrowRight size={14}/></span>
+    </button>)}</div>{!count&&<p className="sm-empty">No suppliers yet.</p>}
+  </section><section className="sm-panel"><PanelHead eyebrow="Supplier performance" title="Reliability comparison"><span className="sm-chip">{count} suppliers</span></PanelHead>
+    {rows.length?<div className="sm-supplier-bars">{rows.slice().sort((a,b)=>b.reliability-a.reliability).slice(0,8).map(r=><button key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><div className="sm-progress"><i style={{width:Math.min(100,Number(r.reliability))+'%'}}/></div><b>{r.reliability}%</b><ChevronRight size={15}/></button>)}</div>:<p className="sm-empty">No suppliers yet.</p>}</section></>;
   if(module==='products')return <><div className="sm-inventory-summary">
     <Stat icon={Package} label="Products" value={num(count)} foot="Catalog records"/>
     <Stat icon={Boxes} label="Available units" value={num(sum(rows,'available'))} tone="teal"/>
