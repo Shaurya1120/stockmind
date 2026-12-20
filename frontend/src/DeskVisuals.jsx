@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {QuickStart,describe,displayKey,stockState} from './Guide';
 import {Link} from 'react-router-dom';
 import {motion,AnimatePresence} from 'framer-motion';
 import {Activity,ArrowDownLeft,ArrowRight,ArrowUpRight,BarChart3,Box,Boxes,Check,ChevronRight,ClipboardCheck,Clock,Factory,Layers3,Package,Route,ShieldCheck,Sparkles,Truck,Warehouse,Zap,X} from 'lucide-react';
@@ -22,8 +23,8 @@ function Counter({value,currency}){
   },[value]);
   return currency?money(n):num(n)
 }
-function Metrics({items}){
-  return <div className="metrics">{items.map(([name,value,Icon,color,currency],i)=><motion.div key={name} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{delay:i*.045,duration:.2}}>
+export function Metrics({items}){
+  return <div className={"metrics count-"+items.length}>{items.map(([name,value,Icon,color,currency],i)=><motion.div key={name} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{delay:i*.045,duration:.2}}>
     <span style={{color,background:color+'12'}}><Icon size={19}/></span><div>{name}<strong title={String(value)}><Counter value={value} currency={currency}/></strong></div>
   </motion.div>)}</div>
 }
@@ -32,13 +33,13 @@ export function RevenueChart({data=[]}){
   return <div className="sm-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:12,right:12,left:0,bottom:0}}>
     <defs><linearGradient id="smRevenue" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#5488c7" stopOpacity=".28"/><stop offset="100%" stopColor="#5488c7" stopOpacity=".02"/></linearGradient></defs>
     <CartesianGrid vertical={false} stroke="#e3eaf0" strokeDasharray="3 4"/><XAxis minTickGap={22} dataKey="day" tickFormatter={v=>String(v).slice(5,10)} tick={axis} axisLine={false} tickLine={false}/><YAxis width={62} tickFormatter={money} tick={axis} axisLine={false} tickLine={false}/>
-    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area isAnimationActive={false} type="monotone" dataKey="revenue" stroke="#467bb9" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
+    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area animationDuration={230} isAnimationActive={!matchMedia('(prefers-reduced-motion: reduce)').matches} type="monotone" dataKey="revenue" stroke="#467bb9" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
   </AreaChart></ResponsiveContainer></div>;
 }
 
 function Capacity({rows,select}){
   const used=sum(rows,'used'),capacity=sum(rows,'capacity');
-  return <section className="sm-panel storage-levels"><PanelHead eyebrow="Warehouses" title="Storage capacity"><Link to="/app/warehouses"><ArrowUpRight size={18}/></Link></PanelHead>
+  return <section className="sm-panel storage-levels"><PanelHead eyebrow="Warehouses" title="Warehouse space used"><Link to="/app/warehouses"><ArrowUpRight size={18}/></Link></PanelHead>
     <strong>{pct(used,capacity)}% <small>{num(used)} of {num(capacity)} units</small></strong>
     {rows.map((r,i)=><button key={r.id} onClick={()=>select(r)}><span>{r.name}</span><b>{pct(r.used,r.capacity)}%</b>
       <i><i style={{background:['#2563eb','#10b981','#f59e0b'][i%3],width:Math.min(100,pct(r.used,r.capacity))+'%'}}/></i></button>)}
@@ -50,62 +51,65 @@ function ListPanel({name,to,children}){
     {children?.length?children:<p>No records yet.</p>}</section>
 }
 export function DashboardVisual({user,Photo,data:d,refresh}){
-  const [selected,set]=useState(null);
+  const [selected,set]=useState(null),[locations,update]=useState([]);
+  useEffect(()=>{if(selected&&!locations.length)api.get('/inventory/by-warehouse').then(r=>update(r.data)).catch(()=>update([]))},[selected]);
   return <>
     <section className="welcome"><div><small>{user.demo?'NORTHSTAR ELECTRONICS  /  FICTIONAL DEMO':'BUSINESS OVERVIEW'}</small>
       <h1>Welcome back, {user.name.split(' ')[0]}</h1>
       <Link to="/app/recommendations">{d.lowStock} low-stock products · {d.pending} purchases awaiting approval <ArrowRight size={15}/></Link></div>
       <button aria-label="Refresh dashboard" onClick={refresh}><Activity size={17}/></button></section>
-    {!user.demo&&user.role==='ADMIN'&&!d.productCount&&<Link className="notice" to="/app/settings">Try the fictional electronics demo in Settings →</Link>}
-    <Metrics items={[[ 'Total products',d.productCount,Boxes,'#2563eb'],['Inventory value',d.inventoryValue,Layers3,'#087f70',true],['Active orders',d.activeOrders,Truck,'#7651ca'],['Low stock products',d.lowStock,Activity,'#d97706']]}/>
+    <QuickStart data={d} user={user}/>
+    <Metrics items={[[ 'Total products',d.productCount,Boxes,'#2563eb'],['Inventory value',d.inventoryValue,Layers3,'#087f70',true],['Pending orders',d.orderStages.filter(x=>['CONFIRMED','PROCESSING'].includes(x.status)).reduce((n,x)=>n+Number(x.count),0),Truck,'#7651ca'],['Low stock products',d.lowStock,Activity,'#d97706']]}/>
     <div className="overview-grid">
       <section className="sm-panel"><PanelHead eyebrow="Shipped & delivered" title="Sales performance"><span className="sm-chip">Past 30 days</span></PanelHead>
         {d.sales.length?<RevenueChart data={d.sales}/>:<p>Ship an order to see revenue here.</p>}
         <small>All-time revenue {money(d.revenue)} · Gross profit {money(d.profit)}</small></section>
       <Capacity rows={d.warehouses} select={set}/>
-      <ListPanel name="Low stock" to="products">{d.attention.map(p=><div key={p.id}><Photo name={p.name}/><strong>{p.name}</strong><span className="pill warn">{p.available} left</span></div>)}</ListPanel>
+      <ListPanel name="Low stock" to="products?stock=Restock">{d.attention.map(p=><div key={p.id}><Photo name={p.name}/><strong>{p.name}</strong><span className="pill warn">{p.available} left</span></div>)}</ListPanel>
       <ListPanel name="Recent orders" to="orders">{d.recent.map(o=><div key={o.id}><strong>#{o.id} · {o.name}</strong><small>{title(o.status)}</small><b>{money(o.total)}</b></div>)}</ListPanel>
-      <ListPanel name="Recent activity" to={user.role==='ADMIN'?'audit':'movements'}>{d.activity.slice(0,5).map((a,i)=><div key={i}><Activity size={15}/>{a.action}<small>{String(a.created_at).slice(0,10)}</small></div>)}</ListPanel>
+      <ListPanel name="Recent activity" to={user.role==='ADMIN'?'audit':'movements'}>{d.activity.slice(0,5).map((a,i)=><div key={i}><Activity size={15}/>{describe(a.action)}<small>{String(a.created_at).slice(0,10)}</small></div>)}</ListPanel>
       <section className="sm-panel"><PanelHead eyebrow="Rule-based" title="Next actions"/>
         {d.lowStock>0&&<Link className="notice" to="/app/recommendations">Review restock suggestions →</Link>}
         {d.pending>0&&<Link className="notice" to="/app/procurement">Review pending purchases →</Link>}
         <Link className="notice" to={d.activeOrders?'/app/orders':'/app/products'}>{d.activeOrders?'Check active orders':'Review inventory'} →</Link>
       </section>
     </div>
-    <RecordDrawer module="warehouses" record={selected} close={()=>set(null)}/>
+    <RecordDrawer locations={locations} module="warehouses" record={selected} close={()=>set(null)}/>
   </>
 }
 export function DeskVisual({module,rows,user,open}){
-  const [index,set]=useState(0),[forecast,load]=useState([]);
+  const [forecast,load]=useState([]);
   useEffect(()=>{if(module==='recommendations')api.get('/intelligence/forecast').then(r=>load(r.data)).catch(()=>load([]))},[module,rows]);
   const count=rows.length;
   if(module==='warehouses'){
-    const w=rows[index]||rows[0];
-    return <div className="overview-grid"><section className="sm-panel">
-      <PanelHead title="Illustrative warehouse schematic"><select aria-label="Select location" value={index} onChange={e=>set(+e.target.value)}>{rows.map((r,i)=><option key={r.id} value={i}>{r.location}</option>)}</select></PanelHead>
-      <img className="cutaway" alt="Illustration of racks and loading bays" src="/assets/cutaway.webp"/>
-      {w&&<button className="notice" onClick={()=>open(w)}>{w.products} products · {w.available} available · {w.incoming} in · {w.outgoing} out →</button>}
-    </section><Capacity rows={rows} select={w=>set(rows.indexOf(w))}/></div>
+    return <><div className="locations">{rows.map(w=><button key={w.id} className="sm-panel" onClick={()=>open(w)}>
+      <Warehouse/><span>{w.location}</span><h3>{w.name}</h3>
+      <strong>{pct(w.used,w.capacity)}% used</strong>
+      <div className="sm-progress"><motion.i initial={{width:0}} animate={{width:Math.min(100,pct(w.used,w.capacity))+'%'}} transition={{duration:.24}}/></div>
+      <p>{num(w.used)} of {num(w.capacity)} units · {num(w.capacity-w.used)} free</p>
+      <span>{w.products} products · {w.available} available</span><p>{w.incoming} in · {w.outgoing} out</p>
+      <b>View inventory →</b></button>)}</div>
+      <details className="sm-panel illustration"><summary>Illustrative warehouse layout</summary><img className="cutaway" src="/assets/cutaway.webp" loading="lazy" alt="Example storage racks and loading doors"/></details></>
   }
   if(module==='transfers')return <TransferNetwork rows={rows} open={open}/>;
   if(module==='users')return <section className="sm-panel"><PanelHead eyebrow="Access directory" title="Workspace team"><span className="sm-chip">{count} members</span></PanelHead>
-    <div className="sm-rec-grid">{rows.map(r=><button className="sm-rec-card" key={r.id} onClick={()=>open(r)}><span className="sm-customer-avatar">{r.name?.[0]}</span><span className="sm-badge">{title(r.role)}</span><strong>{r.name}</strong><small>{r.email}</small><span className="sm-inline">View profile <ArrowRight size={14}/></span></button>)}</div>
+    <div className="sm-rec-grid">{rows.map(r=><button className="sm-rec-card" key={r.id} onClick={()=>open(r)}><span className="sm-customer-avatar">{r.name?.[0]}</span><span className="sm-badge">{title(r.role)}</span><strong>{r.name}</strong><small>{r.email?.endsWith("@demo.invalid")?"Demo admin":r.email}</small><span className="sm-inline">View profile <ArrowRight size={14}/></span></button>)}</div>
   </section>;
-  if(module==='audit')return <section className="sm-panel"><PanelHead eyebrow="Decision history" title="Activity timeline"/>
-    {rows.length?rows.slice(0,5).map((r,i)=><button className="sm-audit-event" key={r.id??i} onClick={()=>open(r)}><span className="sm-row-icon"><Activity size={16}/></span><span><strong>{r.action}</strong><small>{r.actor||'Workspace'} · {String(r.created_at).replace('T',' ').slice(0,16)}</small></span><ChevronRight size={15}/></button>):<p className="sm-empty">No activity recorded yet.</p>}
+  if(module==='audit')return <section className="sm-panel"><PanelHead eyebrow="Recent changes" title="Activity timeline"/>
+    {rows.length?rows.slice(0,5).map((r,i)=><button className="sm-audit-event" key={r.id??i} onClick={()=>open(r)}><span className="sm-row-icon"><Activity size={16}/></span><span><strong>{describe(r.action)}</strong><small>{r.actor?.endsWith('@demo.invalid')?'Demo admin':r.actor||'Workspace'} · {String(r.created_at).replace('T',' ').slice(0,16)}</small></span><ChevronRight size={15}/></button>):<p className="sm-empty">No activity recorded yet.</p>}
   </section>;
   if(module==='orders'||module==='procurement'){
     const order=module==='orders';
     const stages=order?['Confirmed','Processing','Shipped','Delivered']:['Draft','Approved','Ordered','Received'];
     const stage=r=>({PENDING_APPROVAL:'Draft',SENT:'Ordered',ACCEPTED:'Ordered',IN_TRANSIT:'Ordered'}[r.status]||title(r.status));
-    return <section className="sm-panel"><PanelHead title={order?'Order fulfillment':'Purchase lifecycle'}><small>{count} total · {rows.filter(r=>!stages.includes(stage(r))).length} {order?'cancelled':'rejected'}</small></PanelHead>
+    return <section className="sm-panel"><PanelHead title={order?'Order fulfillment':'Purchase lifecycle'}><small>{count} {count===200?"shown":"total"} · {rows.filter(r=>!stages.includes(stage(r))).length} {order?'cancelled':'rejected'}</small></PanelHead>
       <div className="steps">{stages.map((s,i)=><motion.div key={s} initial={{opacity:0,x:-4}} animate={{opacity:1,x:0}} transition={{delay:i*.05}}>{s}<b>{rows.filter(r=>stage(r)===s).length}</b>{i<3&&<ArrowRight size={15}/>}</motion.div>)}</div></section>
   }
   if(module==='products'){
     const active=rows.filter(p=>!p.archived);
-    return <Metrics items={[['Total products',active.length,Boxes,'#2563eb'],['Available units',sum(active,'available'),Package,'#087f70'],['Low stock',active.filter(p=>p.available<=p.threshold_qty).length,Activity,'#d97706'],['Available value',active.reduce((n,p)=>n+p.available*p.cost,0),Layers3,'#7651ca',true]]}/>
+    return <Metrics items={[['Total products',active.length,Boxes,'#2563eb'],['Available units',sum(active,'available'),Package,'#087f70'],['Out of stock',active.filter(p=>!Number(p.available)).length,Box,'#dc2626'],['Low stock',active.filter(p=>p.available>0&&p.available<=p.threshold_qty).length,Activity,'#d97706'],['Available value',active.reduce((n,p)=>n+p.available*p.cost,0),Layers3,'#7651ca',true]]}/>
   }
-  if(module==='movements')return <section className="sm-panel"><PanelHead eyebrow="Stock ledger" title="Movement balance"/>
+  if(module==='movements')return <section className="sm-panel"><PanelHead eyebrow="Stock History" title="Units added and removed"/>
     <div className="sm-mini-stats"><strong>Incoming · {num(sum(rows.filter(r=>r.delta_qty>0),"delta_qty"))}</strong><strong>Outgoing · {num(-sum(rows.filter(r=>r.delta_qty<0),"delta_qty"))}</strong></div>
     {rows.length>0&&<div className="sm-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={rows.slice(0,30).reverse()}><CartesianGrid vertical={false} stroke="#e3eaf0"/><XAxis dataKey="product" tick={axis}/><YAxis tick={axis}/><Tooltip contentStyle={tooltip}/><Bar dataKey="delta_qty" name="Unit change" fill="#269b7c" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div>}
   </section>;
@@ -114,9 +118,9 @@ export function DeskVisual({module,rows,user,open}){
       const p=forecast.find(p=>p.id===r.product_id);
       return <button className="notice" onClick={()=>open(r)} key={r.id}>{r.product} · {p?Math.ceil(p.sold30/30*p.lead_days)+' expected over '+p.lead_days+' days + '+p.threshold_qty+' safety − '+p.available+' available − '+p.incoming+' incoming = '+p.reorder+' needed now':'Check forecast'} · Proposed {r.quantity} →</button>
     })}<Link className="sm-inline" to="/app/forecast">View demand calculation →</Link></section>
-  if(module==='automation')return <section className="sm-panel"><PanelHead eyebrow="Workflow configuration" title="Stock scan workflow"/>
+  if(module==='automation')return <section className="sm-panel"><PanelHead title="Restock reminders"/>
     <div className="sm-workflow">{[[Clock,'Check stock'],[Boxes,'Detect shortage'],[BarChart3,'Suggest restock'],[ShieldCheck,'Human approval']].map(([Icon,t],i)=><React.Fragment key={t}>{i>0&&<ArrowRight size={17}/>}<div><Icon size={19}/><strong>{t}</strong></div></React.Fragment>)}</div>
-    <p className="sm-empty">Scheduled and manual scans create recommendations for review. Execution history appears below.</p></section>;
+    <p className="sm-empty">When demand and your minimum stock exceed available and incoming units, suggest a purchase for review.</p></section>;
   if(module==='customers')return <>
     <p>{count} customers · {money(sum(rows,'purchase_value'))} shipped and delivered</p>
     <div className="sm-rec-grid">{rows.slice(0,6).map(r=><button className="sm-rec-card" key={r.id} onClick={()=>open(r)}><span className="sm-customer-avatar">{r.name?.[0]}</span><strong>{r.name}</strong><small>{r.email||'No email recorded'}</small><div className="sm-card-separator">{num(r.order_count)} orders · {money(r.purchase_value)}</div><span className="sm-inline">Customer details <ArrowRight size={14}/></span></button>)}</div>
@@ -153,15 +157,16 @@ export function RecordDrawer({record,module,close,actions=[],locations=[]}){
   },[record,module]);
   return <AnimatePresence>{record&&<motion.div className="sm-drawer-back" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onMouseDown={close}>
     <motion.aside role="dialog" aria-modal="true" aria-label="Record details" className="sm-drawer" initial={{x:30}} animate={{x:0}} onMouseDown={e=>e.stopPropagation()}>
-      <div className="sm-panel-head"><div><span className="sm-kicker">Record details</span><h3>{record.name||record.product||record.customer||title(module)}</h3></div><button className="sm-button" onClick={close} aria-label="Close details"><X size={18}/></button></div>
-      <div className="sm-detail-list">{Object.entries(record).filter(([k])=>k!=='id').map(([k,v])=><div key={k}><span>{title(k)}</span><strong>{String(v??'—')}</strong></div>)}</div>
-      {module==='orders'&&<div className="sm-detail-section"><span className="sm-kicker">Fulfillment</span><div className="sm-detail-timeline">{['CONFIRMED','PROCESSING','SHIPPED','DELIVERED'].map(s=><span className={record.status===s?'current':''} key={s}>{title(s)}</span>)}</div></div>}
+      <div className="sm-panel-head"><div><span className="sm-kicker">Details</span><h3>{record.name||record.product||record.customer||title(module)}</h3></div><button className="sm-button" onClick={close} aria-label="Close details"><X size={18}/></button></div>
+      <div className="sm-detail-list">{Object.entries(record).filter(([k])=>!['id','image_url','product_id'].includes(k)).map(([k,v])=><div key={k}><span>{displayKey(k)||title(k)}</span><strong>{k==='actor'&&String(v).endsWith('@demo.invalid')?'Demo admin':k==='action'?describe(v):k==='status'?title(v):k.endsWith('_at')&&v?String(v).slice(0,16).replace('T',' '):String(v??'—')}</strong></div>)}</div>
+      {module==='orders'&&<div className="sm-detail-section"><span className="sm-kicker">Order progress</span><div className="sm-detail-timeline">{['CONFIRMED','PROCESSING','SHIPPED','DELIVERED'].map(s=><span className={record.status===s?'current':''} key={s}>{title(s)}</span>)}</div></div>}
       {['orders','customers'].includes(module)&&<div className="sm-detail-section"><span className="sm-kicker">{module==='orders'?'Order items':'Recent orders'}</span>
         {error?<p className="sm-error">{error}</p>:!related?<div className="sm-skeleton"/>:!related.length?<p className="sm-empty">No related records.</p>:related.map((r,i)=><div className="sm-related-row" key={r.id||r.sku||i}><Package size={16}/><div><strong>{r.name||'Order #'+r.id}</strong><small>{module==='orders'?r.quantity+' units · '+money(r.unit_price):title(r.status)+' · '+money(r.total)}</small></div></div>)}
       </div>}
-      {module==='products'&&<><h4>Available by warehouse</h4>{locations.filter(l=>l.product_id===record.id).map(l=><p key={l.warehouse_id}>{l.warehouse} · {l.available} available · {l.reserved} reserved</p>)}</>}
+      {module==='warehouses'&&<><h4>Products stored here</h4>{locations.filter(l=>l.warehouse_id===record.id&&l.quantity>0).map(l=><p key={l.product_id}>{l.product} · {l.available} available · {l.reserved} reserved</p>)}{!locations.length&&<Link to="/app/products">Check inventory →</Link>}</>}
+      {module==='products'&&<><Link className="sm-inline" to={'/app/movements?name='+encodeURIComponent(record.name)}>View stock history →</Link><h4>Available by warehouse</h4>{locations.filter(l=>l.product_id===record.id).map(l=><p key={l.warehouse_id}>{l.warehouse} · {l.available} available · {l.reserved} reserved</p>)}</>}
       {error&&module!=='orders'&&<p>{error}</p>}
-      {!!extra.length&&<><h4>{{orders:'Order history',products:'Recent movements',suppliers:'Product quotations'}[module]}</h4>{extra.map((r,i)=><p key={i}>{r.action||r.name} · {r.reason?r.reason+' ('+r.delta_qty+') ':''}{r.created_at?String(r.created_at).slice(0,16).replace('T',' '):money(r.cost)+' · min '+r.min_qty}</p>)}</>}
+      {!!extra.length&&<><h4>{{orders:'Order history',products:'Recent movements',suppliers:'Product quotations'}[module]}</h4>{extra.map((r,i)=><p key={i}>{r.action?describe(r.action):r.name} · {r.reason?r.reason+' ('+r.delta_qty+') ':''}{r.created_at?String(r.created_at).slice(0,16).replace('T',' '):money(r.cost)+' · min '+r.min_qty}</p>)}</>}
       {actions.length>0&&<div className="sm-drawer-actions">{actions.map(a=><button className="sm-button" key={a.label} onClick={a.run}>{a.label}</button>)}</div>}
     </motion.aside></motion.div>}</AnimatePresence>;
 }
@@ -170,7 +175,7 @@ export function InventoryCatalog({rows,Photo,open}){
   return rows.length?<div className="sm-catalog">{rows.map(p=><motion.button key={p.id} className="sm-product-card" whileHover={{y:-3}} onClick={()=>open(p)}>
     <div className="sm-product-image"><Photo name={p.name}/></div>
     <div className="sm-product-copy"><span className="sm-kicker">{p.category}</span><strong>{p.name}</strong><small>{p.sku}</small>
-      <div><span className={'sm-badge '+(Number(p.available)<=Number(p.threshold_qty)?'amber':'')}>{p.archived?'Archived':num(p.available)+' available'}</span><b>{money(p.price)}</b></div>
+      <div><span className={'sm-badge '+(Number(p.available)<=Number(p.threshold_qty)?'amber':'')}>{stockState(p)} · {num(p.available)}</span><b>{money(p.price)}</b></div>
     </div>
   </motion.button>)}</div>:<p className="sm-empty">No products match these filters.</p>;
 }

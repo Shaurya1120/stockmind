@@ -7,15 +7,15 @@ import {api} from './api';
 const groups=[
   ['Overview',['overview']],
   ['Operations',['products','warehouses','orders','suppliers','procurement']],
-  ['Smart intelligence',['forecast','copilot']],
-  ['Management',['settings']]
+  ['Smart Tools',['forecast','copilot']],
+  ['Management',['movements','audit','settings']]
 ];
 const sections={
   warehouses:{warehouses:'Warehouse Overview',transfers:'Stock Transfers'},
   orders:{orders:'Orders',customers:'Customers'},
   suppliers:{suppliers:'Suppliers',procurement:'Purchase Orders'},
-  forecast:{forecast:'Demand Forecast',recommendations:'Restock Recommendations',automation:'Automation Rules'},
-  settings:{settings:'Profile',users:'Team & Permissions',audit:'Activity History',movements:'Stock Ledger'}
+  forecast:{forecast:'Stock Forecast',recommendations:'Restock Recommendations',automation:'Automation Rules'},
+  settings:{settings:'Profile',users:'Team & Permissions'}
 };
 
 export function WorkspaceFrame({modules,visible,module,user,logout,notifications,children}){
@@ -64,8 +64,8 @@ export function WorkspaceFrame({modules,visible,module,user,logout,notifications
         <button className="sm-mobile-toggle" onClick={()=>setMobile(true)} aria-label="Open navigation"><Menu size={21}/></button>
         <div className="sm-crumb"><span>{user.demo?'Fictional demo':'Workspace'}</span><ChevronRight size={14}/><strong>{user.demo&&<span className='demo-mobile'>Demo · </span>}{current?.[1]}</strong></div>
         <div className="sm-top-actions">
-          <button className="sm-search-trigger" onClick={()=>{setQuery('');setPalette(true);}}><Search size={16}/><span>Search workspace</span><kbd>⌘ K</kbd></button>
-          <span className={'sm-connection '+connection}><i/>{connection==='online'?'API online':connection==='checking'?'Connecting':connection==='database'?'Database unavailable':'API unreachable'}</span>
+          <button className="sm-search-trigger" onClick={()=>{setQuery('');setPalette(true);}}><Search size={16}/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
+          <span className={'sm-connection '+connection}><i/>{connection==='online'?'Connected':connection==='checking'?'Connecting':connection==='database'?'Database unavailable':'Server unavailable'}</span>
           {notifications}
         </div>
       </header>

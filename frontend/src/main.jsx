@@ -17,11 +17,14 @@ import './desks.css';
 
 import '@fontsource-variable/inter';
 import './workspace.css';
+import './experience.css';
+import {OrderForm,SupplierComparison} from './Buying';
+import {Waves,stockState,describe,displayKey} from './Guide';
 
 const modules=[
   ['overview','Dashboard',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],
-  ['orders','Orders',ClipboardList],['suppliers','Suppliers & Purchases',Factory],['procurement','Purchase Orders',PackageCheck],
-  ['transfers','Transfers',Truck],['customers','Customers',ClipboardList],['forecast','Demand & Insights',BarChart3],['copilot','AI Assistant',Sparkles],['recommendations','AI recommendations',Zap],['automation','Automation',Command],['movements','Stock ledger',Activity],['users','Team',ShieldCheck],['audit','Activity History',ShieldCheck],['settings','Settings',Settings]
+  ['orders','Orders',PackageCheck],['suppliers','Suppliers & Purchases',Factory],['procurement','Purchase Orders',PackageCheck],
+  ['transfers','Transfers',Truck],['customers','Customers',ClipboardList],['forecast','Demand & Insights',BarChart3],['copilot','AI Assistant',Sparkles],['recommendations','Restock Recommendations',Zap],['automation','Automation',Command],['movements','Stock History',Activity],['users','Team',ShieldCheck],['audit','Activity History',ClipboardList],['settings','Team & Settings',Settings]
 ];
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(n)||0);
 function Brand(){return <span className="brand"><span className="brandmark"><Layers3 size={23} strokeWidth={2.2}/></span>StockMind <b>AI</b></span>}
@@ -67,7 +70,7 @@ function Landing({open}){
     <footer><Brand/><span>Supply chain intelligence workspace</span></footer>
   </div>
 }
-function Modal({title,children,close}){return <div className="overlay" onMouseDown={close}><motion.div role="dialog" aria-modal="true" aria-label={title} className="modal" onMouseDown={e=>e.stopPropagation()} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}><div className="modal-head"><h2>{title}</h2><button className="iconbtn" onClick={close} aria-label="Close"><X size={19}/></button></div>{children}</motion.div></div>}
+function Modal({title,children,close}){return <div className={'overlay '+(['Add product','Edit product','Create order','Review order'].includes(title)?'form-drawer':'')} onMouseDown={close}><motion.div role="dialog" aria-modal="true" aria-label={title} className="modal" onMouseDown={e=>e.stopPropagation()} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}><div className="modal-head"><h2>{title}</h2><button className="iconbtn" onClick={close} aria-label="Close"><X size={19}/></button></div>{children}</motion.div></div>}
 function Login({close,success}){
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   async function submit(e){e.preventDefault();setBusy(true);setError('');try{const {data}=await api.post('/auth/login',{email,password});setToken(data.token);success(data);}catch(e){setError(errorText(e));}finally{setBusy(false);}}
@@ -96,7 +99,7 @@ function Dashboard({user}){
 }
 const columns={
   products:['name','sku','category','available','warehouse','price','stock'],warehouses:['name','location','used','capacity'],
-  orders:['id','customer','warehouse','status','total','created_at'],suppliers:['name','email','lead_days','reliability','fulfillment'],
+  orders:['id','customer','products','warehouse','status','total','created_at'],suppliers:['name','products','email','lead_days','reliability','fulfillment'],
   procurement:['id','product','supplier','quantity','total','expected','status'],transfers:['id','product','origin','destination','quantity','status'],
   recommendations:['product','supplier','quantity','status','created_at'],movements:['product','warehouse','delta_qty','reason','created_at'],audit:['actor','action','created_at'],customers:['name','email'],users:['name','email','role'],automation:['trigger_type','recommendations_created','created_at']
 };
@@ -115,21 +118,26 @@ function parseCsv(text){
   row.push(field);if(row.some(Boolean))rows.push(row);
   return rows;
 }
-function label(s){return ({sku:'SKU',id:'ID',productId:'Product',supplierId:'Supplier',warehouseId:'Warehouse',PENDING_APPROVAL:'Draft',lead_days:'Lead days'})[s]||s.toLowerCase().replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());}
+function label(s){return ({sku:'Product code (SKU)',threshold:'Reorder level',cost:'Cost per unit',price:'Selling price',fulfillment:'Successful supply rate',delta_qty:'Stock change',created_at:'Date',trigger_type:'Started by',recommendations_created:'Suggestions created',id:'ID',productId:'Product',supplierId:'Supplier',warehouseId:'Warehouse',PENDING_APPROVAL:'Draft',lead_days:'Delivery time'})[s]||s.toLowerCase().replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());}
 function ModulePage({module,user}){
-  const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState(''),[version,setVersion]=useState(0),[dialog,setDialog]=useState(''),[notice,setNotice]=useState(''),[actionError,setActionError]=useState('');
+  const params=new URLSearchParams(location.search);
+  const start=params.get('new');
+  const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState(''),[version,setVersion]=useState(0),[dialog,setDialog]=useState(()=>(
+    (module==='products'&&user.role==='ADMIN'&&start==='product')||
+    (module==='procurement'&&user.role==='ADMIN'&&start==='procurement')||
+    (module==='orders'&&['ADMIN','SALES'].includes(user.role)&&start==='order'))?start:''),[notice,setNotice]=useState(''),[actionError,setActionError]=useState('');
   const [importItems,setImportItems]=useState([]);
   const [detail,setDetail]=useState(null),[view,setView]=useState('table'),[category,setCategory]=useState(''),[warehouse,setWarehouse]=useState(''),[locations,setLocations]=useState([]),[locationError,setLocationError]=useState('');
-  const [ledgerProduct,setLedgerProduct]=useState(''),[ledgerWarehouse,setLedgerWarehouse]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  const [ledgerProduct,setLedgerProduct]=useState(params.get('name')||''),[ledgerWarehouse,setLedgerWarehouse]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
   useEffect(()=>{
-    if(module!=='products')return;
+    if(!['products','warehouses'].includes(module))return;
     let live=true;setLocationError('');
     api.get('/inventory/by-warehouse',{timeout:90000}).then(r=>live&&setLocations(r.data)).catch(e=>live&&setLocationError(errorText(e)));
     return()=>{live=false;};
   },[module,version]);
   const title=modules.find(m=>m[0]===module)?.[1] || label(module);
-  useEffect(()=>{let live=true;setRows(null);setError('');setSearch('');api.get('/records/'+module).then(r=>live&&setRows(r.data)).catch(e=>live&&setError(errorText(e)));return()=>{live=false}},[module,version]);
-  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice(path.startsWith('/recommendations/')&&body.status==='APPROVED'?<Link to="/app/procurement">Draft created · View purchase orders →</Link>:'Changes saved.');setVersion(v=>v+1);setDialog('');setDetail(null);}catch(e){setActionError(errorText(e));}}
+  useEffect(()=>{let live=true;setRows(null);setError('');api.get('/records/'+module).then(r=>live&&setRows(r.data)).catch(e=>live&&setError(errorText(e)));return()=>{live=false}},[module,version]);
+  async function action(path,body,method='post'){setActionError('');try{await api[method](path,body);setNotice(path.startsWith('/recommendations/')&&body.status==='APPROVED'?<Link to="/app/procurement">Draft created · View purchase orders →</Link>:'Changes saved.');setVersion(v=>v+1);setDialog('');setDetail(null);}catch(e){setActionError(errorText(e));return true}}
   async function download(kind,id){try{const r=await api.get('/documents/'+kind+'/'+id,{responseType:'blob'});const url=URL.createObjectURL(r.data);const a=document.createElement('a');a.href=url;a.download=kind+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setActionError(errorText(e));}}
   function exportCsv(){
     const quote=v=>'"'+String(v??'').replaceAll('"','""').replace(/^[=+@\t\r]/,"'$&")+'"';
@@ -149,46 +157,52 @@ function ModulePage({module,user}){
     }catch(e){setActionError(e.message);}
   }
   const locationNames=[...new Set(locations.map(r=>r.warehouse))];
-  const [status,setStatus]=useState('');
-  const filtered=(rows||[]).filter(r=>!status||status===r.status).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))
+  const [status,setStatus]=useState(params.get('stock')||'');
+  const [actor,filterActor]=useState('');
+  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),7000);return()=>clearTimeout(timer)},[notice]);
+  useEffect(()=>{setActionError('')},[dialog,detail]);
+  const filtered=(rows||[]).filter(r=>module==='products'||!status||status===r.status).filter(r=>module!=='audit'||((!actor||actor===r.actor)&&(!from||r.created_at.slice(0,10)>=from)&&(!to||r.created_at.slice(0,10)<=to))).filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))
     .filter(r=>module!=='movements'||((!ledgerProduct||r.product===ledgerProduct)&&(!ledgerWarehouse||r.warehouse===ledgerWarehouse)&&(!from||String(r.created_at).slice(0,10)>=from)&&(!to||String(r.created_at).slice(0,10)<=to)))
     .filter(r=>module!=='products'||!category||r.category===category)
     .filter(r=>module!=='products'||!warehouse||locations.some(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse))
-    .map(r=>module==='products'&&warehouse?{...r,available:locations.filter(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse).reduce((n,l)=>n+Number(l.available),0)}:r);
+    .map(r=>module==='products'&&warehouse?{...r,available:locations.filter(l=>String(l.product_id)===String(r.id)&&l.warehouse===warehouse).reduce((n,l)=>n+Number(l.available),0)}:r)
+    .filter(r=>module!=='products'||!status||stockState(r)===status||(status==='Restock'&&!r.archived&&r.available<=r.threshold_qty));
   const cols=columns[module]||[];
   return <>
-    <div className={"page-head head-"+module}><div className="module-title"><h1>{{suppliers:'Suppliers',forecast:'Demand Forecast',recommendations:'Restock Recommendations',automation:'Automation Rules',users:'Team & Permissions'}[module]||title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Capacity and distribution across locations.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Supplier performance and delivery information.',customers:'Customer relationships and purchase history.',procurement:'Review and manage purchase approvals.',transfers:'Movement between distribution locations.',recommendations:'Review proposed stock actions.',movements:'A traceable history of inventory changes.',audit:'Workspace activity and decision history.'})[module]}</p></div>
-    {['products','warehouses','orders','customers','suppliers','procurement'].includes(module)&&<img className="module-photo" alt="" src={'/assets/'+(module==='warehouses'?'warehouse-interior.jpg':module+'.webp')}/>}
+    <div className={"page-head head-"+module}><div className="module-title"><h1>{{suppliers:'Suppliers',forecast:'Demand Forecast',recommendations:'Restock Recommendations',automation:'Automation Rules',users:'Team & Permissions'}[module]||title}</h1><p>{({products:'Product catalog and available stock.',warehouses:'Choose a warehouse to see what’s stored there.',orders:'Track customer orders from confirmation to delivery.',suppliers:'Compare prices and choose who to buy from.',customers:'Customer relationships and purchase history.',procurement:'Order more stock from suppliers and record deliveries.',transfers:'Move stock from one warehouse to another.',recommendations:'Review what to buy before creating a draft purchase.',movements:'See what came in, what went out and why.',audit:'See who made changes and when.',automation:'Choose when to check for products running low.',users:'Add teammates and choose what they can do.'})[module]}</p></div>
+    {['products','warehouses','orders','customers','suppliers','procurement','movements','transfers'].includes(module)&&<img className="module-photo" alt="" src={'/assets/'+(module==='warehouses'?'warehouse-interior.jpg':module==='products'?'inventory.webp':module+'.webp')}/>}
+    {module==='audit'&&<Waves kind="audit"/>}
     <div className="actions"><button className="outline" aria-label="Refresh records" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></button>{module==='products'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('product')}><Plus size={17}/> Add product</button>}{module==='orders'&&['ADMIN','SALES'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('order')}><Plus size={17}/> Create order</button>}
     {module==='procurement'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('procurement')}>New purchase</button>}
     {module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('transfers')}>Request transfer</button>}
     {module==='movements'&&['ADMIN','WAREHOUSE'].includes(user.role)&&<button className="dark" onClick={()=>setDialog('adjust')}>Adjust stock</button>}
     {['warehouses','suppliers','customers','users'].includes(module)&&user.role==='ADMIN'&&<button className="dark" onClick={()=>setDialog('directory')}>Add {module==='users'?'user':module.slice(0,-1)}</button>}
     {module==='suppliers'&&user.role==='ADMIN'&&<button className="outline" onClick={()=>setDialog('quote')}>Set quotation</button>}
-    {module==='products'&&<button className="outline" onClick={exportCsv}>Export CSV</button>}
-    {module==='products'&&<button className="outline" onClick={()=>setDialog('scan')}>Scan SKU</button>}
-    {module==='products'&&user.role==='ADMIN'&&<label className="outline csv-label">Import CSV<input type="file" accept=".csv,text/csv" onChange={e=>{readCsv(e.target.files[0]);e.target.value='';}}/></label>}
+    {module==='products'&&<details className="more-tools"><summary>More actions</summary><div><button className="outline" onClick={exportCsv}>Export CSV</button>
+    <button className="outline" onClick={()=>setDialog('scan')}>Scan SKU</button>
+    {module==='products'&&user.role==='ADMIN'&&<label className="outline csv-label">Import CSV<input type="file" accept=".csv,text/csv" onChange={e=>{readCsv(e.target.files[0]);e.target.value='';}}/></label>}</div></details>}
     {module==='recommendations'&&user.role==='ADMIN'&&<button className="dark" onClick={()=>action('/intelligence/scan')}>Run stock scan</button>}</div></div>
     {actionError&&<div className="action-error" role="alert">{actionError}<button onClick={()=>setActionError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
-    {notice&&<div className="notice"><Check size={16}/> {notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+    {notice&&<div role="status" className="notice toast"><Check size={16}/> {notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+    {module==='audit'&&<div className="sm-filter-row"><label>Person<select value={actor} onChange={e=>filterActor(e.target.value)}><option value="">Everyone</option>{[...new Set(rows?.map(r=>r.actor))].map(n=><option key={n} value={n}>{n.endsWith('@demo.invalid')?'Demo admin':n}</option>)}</select></label><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
     {module==='movements'&&<div className="sm-filter-row sm-ledger-filters">
       <label>Product<select value={ledgerProduct} onChange={e=>setLedgerProduct(e.target.value)}><option value="">All products</option>{[...new Set((rows||[]).map(r=>r.product))].map(n=><option key={n}>{n}</option>)}</select></label>
       <label>Warehouse<select value={ledgerWarehouse} onChange={e=>setLedgerWarehouse(e.target.value)}><option value="">All warehouses</option>{[...new Set((rows||[]).map(r=>r.warehouse))].map(n=><option key={n}>{n}</option>)}</select></label>
       <label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" min={from||undefined} value={to} onChange={e=>setTo(e.target.value)}/></label>
       <button className="sm-button" onClick={()=>{setLedgerProduct('');setLedgerWarehouse('');setFrom('');setTo('');}}>Clear filters</button>
     </div>}
-    {rows&&<DeskVisual module={module} rows={module==='movements'?filtered:rows} user={user} open={setDetail}/>}
+    {rows&&<DeskVisual module={module} rows={['movements','audit'].includes(module)?filtered:rows} user={user} open={setDetail}/>}
     {module==='suppliers'&&<SupplierComparison key={version} admin={user.role==='ADMIN'}/>}
-    {module==='automation'&&<AutomationSettings run={()=>action('/intelligence/scan')}/>}
+    {module==='automation'&&<AutomationSettings latest={rows?.[0]} run={()=>action('/intelligence/scan')}/>}
 
     <section className="panel table-panel"><div className="table-head"><div><div className="eyebrow">RECORDS</div><h3>{{products:'Product catalog',orders:'Order history',users:'Team members',suppliers:'Supplier directory',movements:'Stock changes',automation:'Scan history',recommendations:'Decisions'}[module]||title}</h3></div>{cols.includes('status')&&<select aria-label="Filter status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(rows?.map(r=>r.status))].map(s=><option value={s} key={s}>{label(s)}</option>)}</select>}<label className="search"><Search size={17}/><input placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
     {module==='products'&&<div className="sm-filter-row">
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set((rows||[]).map(r=>r.category))].map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Warehouse<select value={warehouse} disabled={!!locationError} onChange={e=>setWarehouse(e.target.value)}><option value="">All warehouses</option>{locationNames.map(n=><option key={n}>{n}</option>)}</select></label>
-      <div className="sm-view-toggle"><button className={view==='grid'?'active':''} onClick={()=>setView('grid')}>Grid</button><button className={view==='table'?'active':''} onClick={()=>setView('table')}>Table</button></div>
+      <label>Stock status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All stock</option>{['In stock','Low stock','Out of stock','Restock','Archived'].map(s=><option key={s}>{s}</option>)}</select></label><div className="sm-view-toggle"><button className={view==='grid'?'active':''} onClick={()=>setView('grid')}>Grid</button><button className={view==='table'?'active':''} onClick={()=>setView('table')}>Table</button></div>
       {locationError&&<small>Warehouse filter unavailable: {locationError}</small>}
     </div>}
-    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<div className="sm-skeleton" role="status" aria-label="Loading records"/>:module==='products'&&view==='grid'?<InventoryCatalog rows={filtered} Photo={ProductPhoto} open={setDetail}/>:!filtered.length?<p>No matching records.</p>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}<th>Details</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i} onClick={e=>{if(!e.target.closest('button'))setDetail(r)}}>{cols.map(c=><td key={c}>{c==='name'&&module==='products'?<span className="item-name"><ProductPhoto name={r.name}/>{r.name}</span>:c==='warehouse'&&module==='products'?warehouse||locations.filter(l=>l.product_id===r.id&&l.quantity>0).map(l=>l.warehouse.replace(/ Distribution$/,'')).join(', ')||'—':c==='stock'?<span className={'pill '+(r.available<=r.threshold_qty?'warn':'')}>{r.archived?'Archived':r.available<=r.threshold_qty?'Low stock':'In stock'}</span>:c==='expected'?['REJECTED','RECEIVED'].includes(r.status)?'—':new Date(Date.parse(r.created_at)+r.lead_days*86400000).toLocaleDateString('en-GB')+' est.':c==='created_at'?String(r[c]).slice(0,16).replace('T',' '):c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
+    {error?<p className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></p>:!rows?<div className="sm-skeleton lines" role="status" aria-label="Loading records"/>:module==='products'&&view==='grid'?<InventoryCatalog rows={filtered} Photo={ProductPhoto} open={setDetail}/>:!filtered.length?<div className="empty"><Boxes/><strong>{rows.length?'No matching records':'No records yet'}</strong><p>{rows.length?'Change your search or filters.':module==='movements'?'Receive a purchase or adjust stock to start your history.':module==='recommendations'?'Run a stock check to look for shortages.':'New records will appear here.'}</p></div>:<div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c}>{displayKey(c)||label(c)}</th>)}{['products','orders','procurement','transfers','recommendations'].includes(module)&&<th>Actions</th>}<th>Details</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={r.id??i} onClick={e=>{if(!e.target.closest('button'))setDetail(r)}}>{cols.map(c=><td key={c}>{c==='actor'&&r.actor.endsWith('@demo.invalid')?'Demo admin':c==='action'?describe(r.action):c==='delta_qty'?<span className={'pill '+(r[c]<0?'critical':'')}>{r[c]<0?'Removed ':'Added '}{Math.abs(r[c])}</span>:c==='lead_days'?r[c]+' days':['reliability','fulfillment'].includes(c)?(Number(r[c])?r[c]+'%':'No rating'):c==='name'&&module==='products'?<span className="item-name"><ProductPhoto name={r.name}/>{r.name}</span>:c==='warehouse'&&module==='products'?warehouse||locations.filter(l=>l.product_id===r.id&&l.quantity>0).map(l=>l.warehouse.replace(/ Distribution$/,'')).join(', ')||'—':c==='stock'?<span className={'pill '+(!r.available?'critical':r.available<=r.threshold_qty?'warn':'')}>{stockState(r)}</span>:c==='expected'?['REJECTED','RECEIVED'].includes(r.status)?'—':new Date(Date.parse(r.created_at)+r.lead_days*86400000).toLocaleDateString('en-GB')+' est.':c==='created_at'?String(r[c]).slice(0,16).replace('T',' '):c==='status'?<span className={'status '+(['PENDING_APPROVAL','REJECTED','CANCELLED'].includes(r[c])?'orange':'')}>{label(r[c])}</span>:['price','total','unit_cost'].includes(c)?money(r[c]):String(r[c]??'—')}</td>)}
       {module==='products'&&<td><button className="textbtn" onClick={()=>setDialog('label:'+r.id)}>Label</button>{user.role==='ADMIN'&&!r.archived&&<><button className="textbtn" onClick={()=>setDialog('edit:'+r.id)}>Edit</button><button className="textbtn" onClick={()=>setDialog('archive:'+r.id)}>Archive</button></>}</td>}
       {module==='orders'&&<td><button className="textbtn" onClick={()=>download('invoice',r.id)}>Invoice PDF</button>{['ADMIN','SALES','WAREHOUSE'].includes(user.role) &&(nextOrder[r.status]||[]).map(s=><button className="textbtn" key={s} onClick={()=>action('/orders/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
       {module==='procurement'&&<td>{user.role!=='SUPPLIER'&&<button className="textbtn" onClick={()=>download('purchase',r.id)}>PDF</button>}{['ADMIN','WAREHOUSE','SUPPLIER'].includes(user.role)&&(user.role==='SUPPLIER'?(r.status==='SENT'?['ACCEPTED','REJECTED']:r.status==='ACCEPTED'?['IN_TRANSIT']:[]):(nextPurchase[r.status]||[])).filter(s=>user.role==='ADMIN'||!['APPROVED','REJECTED'].includes(s)||user.role==='SUPPLIER').map(s=><button className="textbtn" key={s} onClick={()=>action('/procurement/'+r.id+'/status',{status:s})}>{label(s)}</button>)}</td>}
@@ -203,11 +217,11 @@ function ModulePage({module,user}){
       detail&&module==='recommendations'&&user.role==='ADMIN'&&detail.status==='PENDING'?['APPROVED','REJECTED'].map(s=>({label:label(s),run:()=>action('/recommendations/'+detail.id+'/status',{status:s})})):
       detail&&module==='transfers'&&['ADMIN','WAREHOUSE'].includes(user.role)?(nextTransfer[detail.status]||[]).filter(s=>user.role==='ADMIN'||s!=='APPROVED').map(s=>({label:label(s),run:()=>action('/transfers/'+detail.id+'/status',{status:s})})):[]}/>
     {dialog==='product'&&<Modal title="Add product" close={()=>setDialog('')}><form onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));action('/products',{...f,cost:Number(f.cost),price:Number(f.price),threshold:Number(f.threshold)});}}>
-      {['name','category','cost','price','threshold'].map(k=><label key={k}>{label(k)}<input name={k} required type={['cost','price','threshold'].includes(k)?'number':'text'} min="0" step={k==='threshold'?'1':'0.01'}/></label>)}<button className="dark full">Save product</button></form></Modal>}
+      {['name','category','cost','price','threshold'].map(k=><label key={k}>{label(k)}{k==='threshold'&&<small>Minimum units to keep before buying more.</small>}<input name={k} required type={['cost','price','threshold'].includes(k)?'number':'text'} min="0" step={k==='threshold'?'1':'0.01'}/></label>)}<button className="dark full">Save product</button></form></Modal>}
     {dialog.startsWith('archive:')&&<Modal title="Archive product?" close={()=>setDialog('')}><p>Historical records will be retained.</p><button className="dark" onClick={()=>action('/products/'+dialog.split(':')[1]+'/archive')}>Archive product</button></Modal>}
     {dialog.startsWith('edit:')&&<Modal title="Edit product" close={()=>setDialog('')}><form onSubmit={e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target));action('/products/'+dialog.split(':')[1],{...f,cost:+f.cost,price:+f.price,threshold:+f.threshold},'put');}}>
-      {['name','category','cost','price','threshold'].map(k=>{const p=rows.find(r=>String(r.id)===dialog.split(':')[1]);return <label key={k}>{label(k)}<input name={k} defaultValue={p?.[k==='threshold'?'threshold_qty':k]} type={['cost','price','threshold'].includes(k)?'number':'text'} min="0" step={k==='threshold'?'1':'0.01'} required/></label>})}<button className="dark full">Save changes</button></form></Modal>}
-    {dialog==='order'&&<OrderForm close={()=>setDialog('')} save={body=>action('/orders',body)}/>}
+      {['name','category','cost','price','threshold'].map(k=>{const p=rows.find(r=>String(r.id)===dialog.split(':')[1]);return <label key={k}>{label(k)}{k==="threshold"&&<small>Minimum units to keep before buying more.</small>}<input name={k} defaultValue={p?.[k==='threshold'?'threshold_qty':k]} type={['cost','price','threshold'].includes(k)?'number':'text'} min="0" step={k==='threshold'?'1':'0.01'} required/></label>})}<button className="dark full">Save changes</button></form></Modal>}
+    {dialog==='order'&&<OrderForm Modal={Modal} close={()=>setDialog('')} save={body=>action('/orders',body)}/>}
     {['procurement','transfers'].includes(dialog)&&<RequestForm kind={dialog} close={()=>setDialog('')} save={body=>action('/'+dialog,body)}/>}
     {dialog==='adjust'&&<RequestForm kind="adjust" close={()=>setDialog('')} save={body=>action('/inventory/adjust',body)}/>}
     {dialog==='directory'&&<DirectoryForm kind={module} close={()=>setDialog('')} save={body=>action(module==='users'?'/users':'/directory/'+module,body)}/>}
@@ -217,11 +231,11 @@ function ModulePage({module,user}){
     {dialog==='scan'&&<ScanSku close={()=>setDialog('')} found={sku=>{setSearch(sku);setDialog('');}}/>}
   </>
 }
-function AutomationSettings({run}){
+function AutomationSettings({run,latest}){
   const [enabled,setEnabled]=useState(null),[error,setError]=useState('');
   useEffect(()=>{api.get('/intelligence/schedule').then(r=>setEnabled(r.data.enabled)).catch(e=>setError(errorText(e)));},[]);
   async function toggle(){try{await api.post('/intelligence/schedule',{enabled:!enabled});setEnabled(!enabled);setError('');}catch(e){setError(errorText(e));}}
-  return <section className="panel insight comparison" style={{marginTop:16}}><div className="eyebrow light"><Zap size={15}/> STOCK MONITOR</div><h3>Scheduled stock scan</h3><p>Check inventory and demand estimates every hour. New recommendations require administrator approval.</p>{error&&<p className="error">{error}</p>}<div className="actions"><button className="outline" disabled={enabled===null} onClick={toggle}>{enabled?'Pause schedule':'Enable schedule'}</button><button className="lime" onClick={run}>Run scan now</button></div></section>
+  return <section className="panel insight comparison" style={{marginTop:16}}><div className="eyebrow light"><Zap size={15}/> {enabled===null?"Checking schedule":enabled?"Enabled":"Disabled"}</div><h3>Hourly stock check</h3><p>Last check · {latest?String(latest.created_at).slice(0,16).replace("T"," "):"No recorded checks"}</p><p>Check inventory and demand estimates every hour. New recommendations require administrator approval.</p>{error&&<p className="error">{error}</p>}<div className="actions"><button className="outline" disabled={enabled===null} onClick={toggle}>{enabled?'Pause schedule':'Enable schedule'}</button><button className="lime" onClick={run}>Run scan now</button></div></section>
 }
 function ProductLabel({product,close}){
   const barcode=useRef(null),qr=useRef(null);
@@ -246,21 +260,12 @@ function ScanSku({close,found}){
   }
   return <Modal title="Scan product SKU" close={close}><p>Use a USB scanner, enter a SKU, or start the camera.</p><video ref={video} className={active?'scan-video':'hidden-video'} muted playsInline/><form onSubmit={e=>{e.preventDefault();found(value.trim());}}><label>SKU<input autoFocus value={value} onChange={e=>setValue(e.target.value)} required/></label>{error&&<p className="error">{error}</p>}<button className="dark">Find product</button><button type="button" className="outline" onClick={camera} disabled={active}>Start camera</button></form></Modal>
 }
-function SupplierComparison({admin}){
-  const [products,setProducts]=useState([]),[selected,setSelected]=useState(''),[scores,setScores]=useState([]),[weights,setWeights]=useState(null),[error,setError]=useState('');
-  useEffect(()=>{Promise.all([api.get('/records/products'),api.get('/intelligence/weights')]).then(([p,w])=>{setProducts(p.data);setWeights(w.data);if(p.data.length)setSelected(String(p.data[0].id));}).catch(e=>setError(errorText(e)));},[]);
-  useEffect(()=>{if(selected)api.get('/intelligence/compare/'+selected).then(r=>setScores(r.data)).catch(e=>setError(errorText(e)));},[selected]);
-  async function save(e){e.preventDefault();try{const f=Object.fromEntries(new FormData(e.target));await api.post('/intelligence/weights',Object.fromEntries(Object.entries(f).map(([k,v])=>[k,+v])));setWeights(f);setScores((await api.get('/intelligence/compare/'+selected)).data);setError('');}catch(e){setError(errorText(e));}}
-  return <section className="panel comparison"><div className="panel-title"><div><div className="eyebrow">SUPPLIER INTELLIGENCE</div><h3>Quotation comparison</h3></div><select aria-label="Compare product" value={selected} onChange={e=>setSelected(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-    {error&&<p className="error">{error}</p>}{scores.length?scores.map(s=><div className="attention-row" key={s.name}><div><strong>{s.name}</strong><small>{money(s.cost)} · {s.lead_days} days</small></div><span className="status">{s.score} / 100</span></div>):<p>No quotations for this product.</p>}
-    {admin&&weights&&<details><summary>Configure scoring weights</summary><form className="weight-form" onSubmit={save}>{Object.entries(weights).map(([k,v])=><label key={k}>{label(k)}<input type="number" name={k} min="0" max="1" step=".01" defaultValue={v} required/></label>)}<button className="dark">Save weights</button></form><small>Weights must add up to 1.</small></details>}</section>
-}
 function DirectoryForm({kind,close,save}){
   const [suppliers,setSuppliers]=useState([]);
   useEffect(()=>{if(kind==='users')api.get('/records/suppliers').then(r=>setSuppliers(r.data)).catch(()=>{});},[kind]);
   return <Modal title={'Add '+(kind==='users'?'user':kind.slice(0,-1))} close={close}><form onSubmit={e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target));if(kind==='users'){save({...f,supplierId:f.supplierId?+f.supplierId:null});}else save({name:f.name,detail:f.detail||'',number:+(f.number||1)});}}>
     <label>Name<input name="name" required/></label>{kind==='users'?<><label>Email<input name="email" type="email" required/></label><label>Initial password<input name="password" type="password" minLength={12} required/></label><label>Role<select name="role">{['SALES','WAREHOUSE','SUPPLIER','ADMIN'].map(r=><option key={r}>{r}</option>)}</select></label><label>Supplier assignment (for supplier role)<select name="supplierId"><option value="">None</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></>:<>
-    <label>{kind==='warehouses'?'Location':'Email'}<input name="detail" type={kind==='warehouses'?'text':'email'} required/></label>{kind!=='customers'&&<label>{kind==='warehouses'?'Capacity':'Lead days'}<input name="number" type="number" min="1" required/></label>}</>}
+    <label>{kind==='warehouses'?'Location':'Email'}<input name="detail" type={kind==='warehouses'?'text':'email'} required/></label>{kind!=='customers'&&<label>{kind==='warehouses'?'Capacity':'Delivery time (days)'}<input name="number" type="number" min="1" required/></label>}</>}
     <button className="dark full">Save</button></form></Modal>
 }
 function QuoteForm({close,save}){
@@ -275,16 +280,8 @@ function RequestForm({kind,close,save}){
   useEffect(()=>{Promise.all(['suppliers','warehouses','products'].map(m=>api.get('/records/'+m))).then(r=>setLists(r.map(x=>x.data))).catch(e=>setError(errorText(e)));},[]);
   const fields=kind==='procurement'?[['supplierId',0],['warehouseId',1],['productId',2]]:kind==='adjust'?[['warehouseId',1],['productId',2]]:[['from',1],['to',1],['product',2]];
   return <Modal title={kind==='procurement'?'New purchase request':kind==='adjust'?'Adjust stock':'Request transfer'} close={close}>{error?<p className="error">{error}</p>:!lists?<p>Loading options…</p>:<form onSubmit={e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target));if(kind==='adjust'){save({warehouseId:+f.warehouseId,productId:+f.productId,delta:+f.quantity,reason:f.reason});return;}save(Object.fromEntries(Object.entries(f).map(([k,v])=>[k,+v])));}}>
-    {fields.map(([name,index])=><label key={name}>{label(name)}<select name={name} required>{lists[index].filter(x=>!x.archived).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>)}
+    {fields.map(([name,index])=><label key={name}>{label(name)}<select name={name} defaultValue={name==='supplierId'?new URLSearchParams(location.search).get('supplier')||undefined:name==='productId'?new URLSearchParams(location.search).get('product')||undefined:undefined} required>{lists[index].filter(x=>!x.archived).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>)}
     <label>{kind==='adjust'?'Quantity change (+ or −)':'Quantity'}<input name="quantity" type="number" min={kind==='adjust'?undefined:1} defaultValue="1" required/></label>{kind==='adjust'&&<label>Reason<input name="reason" maxLength={100} required/></label>}<button className="dark full">Submit request</button></form>}</Modal>
-}
-function OrderForm({close,save}){
-  const [options,setOptions]=useState(null),[error,setError]=useState(''),[lines,setLines]=useState([0]);
-  useEffect(()=>{Promise.all(['customers','warehouses','products'].map(m=>api.get('/records/'+m))).then(r=>setOptions(r.map(x=>x.data))).catch(e=>setError(errorText(e)));},[]);
-  return <Modal title="Create customer order" close={close}>{error?<p className="error">{error}</p>:!options?<p>Loading options…</p>:<form onSubmit={e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target));save({customerId:+f.customer,warehouseId:+f.warehouse,items:lines.map(i=>({productId:+f['product'+i],quantity:+f['quantity'+i]}))});}}>
-    {[['customer',options[0]],['warehouse',options[1]]].map(([name,list])=><label key={name}>{label(name)}<select name={name} required>{list.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>)}
-    {lines.map(i=><div className="order-line" key={i}><label>Product<select name={'product'+i} required>{options[2].filter(p=>!p.archived).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Quantity<input name={'quantity'+i} type="number" min="1" defaultValue="1" required/></label>{lines.length>1&&<button type="button" onClick={()=>setLines(l=>l.filter(x=>x!==i))} aria-label="Remove line"><X size={16}/></button>}</div>)}
-    <button type="button" className="outline" onClick={()=>setLines(l=>[...l,Math.max(...l)+1])}><Plus size={16}/> Add line</button><button className="dark full">Confirm order</button></form>}</Modal>
 }
 function NotificationBell(){
   const [items,setItems]=useState([]),[open,setOpen]=useState(false),[error,setError]=useState('');
@@ -314,16 +311,23 @@ function Profile({user}){
       location.assign('/app/overview');
     }catch(e){setMessage(errorText(e));setBusy(false)}
   }
-  return <section className="sm-panel"><h1>{user.name}</h1><p>{user.demo?'Fictional demo':user.email} · {user.role}</p>
+  const [confirm,ask]=useState(false);
+  async function reset(){
+    setBusy(true);
+    try{await api.post('/auth/demo/reset',{confirm:true});location.assign('/app/overview')}
+    catch(e){setMessage(errorText(e));ask(false);setBusy(false)}
+  }
+  return <section className="sm-panel profile-settings"><h1>{user.name}</h1><p>{user.demo?'Fictional demo':user.email} · {user.role}</p>
     {user.role==='ADMIN'&&<><hr/><h3>Northstar Electronics</h3><p>Explore a private fictional business. Your practice orders and stock changes stay in this demo.</p>
-    <button className="dark" disabled={busy} onClick={demo}>{busy?'Switching workspace…':user.demo?'Exit demo':'Open demo workspace'}</button>{message&&<p role="alert">{message}</p>}</>}
+    <button className="dark" disabled={busy} onClick={demo}>{busy?'Switching workspace…':user.demo?'Exit demo':'Open demo workspace'}</button>{user.demo&&sessionStorage.getItem('stockmind.owner')&&<button className="outline" disabled={busy} onClick={()=>ask(true)}>Reset demo</button>}
+    {confirm&&<Modal title="Reset this demo?" close={()=>!busy&&ask(false)}><p>This permanently replaces this demo’s orders, products, history and settings with new fictional records. Your regular workspace and team logins stay unchanged.</p><button className="outline" disabled={busy} onClick={()=>ask(false)}>Cancel</button><button disabled={busy} className="dark" onClick={reset}>{busy?'Restoring…':'Reset fictional data'}</button></Modal>}{message&&<p role="alert">{message}</p>}</>}
   </section>
 }
 function Workspace({user,logout}){
   const {module='overview'}=useParams();
   const visible=modules.filter(m=>user.role==='SUPPLIER'?m[0]==='procurement':!['audit','users','automation'].includes(m[0])||user.role==='ADMIN');
   if(user.role==='SUPPLIER'&&module!=='procurement')return <Navigate to="/app/procurement" replace/>;
-  if(!modules.some(m=>m[0]===module))return <Navigate to="/app/overview" replace/>;
+  if(!visible.some(m=>m[0]===module))return <Navigate to="/app/overview" replace/>;
   return <WorkspaceFrame modules={modules} visible={visible} module={module} user={user} logout={logout} notifications={user.role!=='SUPPLIER'?<NotificationBell/>:null}>
     <React.Suspense fallback={<div className="sm-skeleton"/>}>{module==='settings'?<Profile user={user}/>:module==='overview'?<Dashboard user={user}/>:module==='forecast'?<DemandDesk/>:module==='copilot'?<CopilotDesk/>:<ModulePage module={module} user={user}/>}</React.Suspense>
   </WorkspaceFrame>;
