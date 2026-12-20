@@ -29,6 +29,8 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid email or password");
         return session(rows.get(0));
     }
+    public record Reset(@AssertTrue boolean confirm) {}
+    @PostMapping("/auth/demo/reset") public void resetDemo(@Valid @RequestBody Reset input) { demo.reset(); }
     @PostMapping("/auth/demo") public Object openDemo() {
         SecurityConfig.require("ADMIN");
         if(fictional(SecurityConfig.actor().id())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Already in demo");

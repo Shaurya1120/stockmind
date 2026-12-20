@@ -31,7 +31,7 @@ public class Operations {
     public List<Map<String,Object>> inventoryByWarehouse() {
         long org=actor().org();
         return db.queryForList("""
-            SELECT i.product_id,i.warehouse_id,w.name AS warehouse,i.quantity,i.reserved,
+            SELECT i.product_id,p.name AS product,p.sku,i.warehouse_id,w.name AS warehouse,i.quantity,i.reserved,
                    (i.quantity-i.reserved) AS available
             FROM inventory i JOIN warehouses w ON w.id=i.warehouse_id
             JOIN products p ON p.id=i.product_id
@@ -81,7 +81,7 @@ public class Operations {
             case "products" -> "SELECT p.id,p.sku,p.name,p.category,p.cost,p.price,p.threshold_qty,p.image_url,p.archived,COALESCE(SUM(i.quantity-i.reserved),0) AS available FROM products p LEFT JOIN inventory i ON i.product_id=p.id WHERE p.org_id=? GROUP BY p.id ORDER BY p.id DESC";
             case "warehouses" -> "SELECT w.id,w.name,w.location,w.capacity,COALESCE(SUM(i.quantity),0) AS used,COALESCE(SUM(i.quantity-i.reserved),0) AS available,COUNT(CASE WHEN i.quantity>0 THEN 1 END) AS products,(SELECT COALESCE(SUM(m.delta_qty),0) FROM stock_movements m JOIN inventory a ON a.id=m.inventory_id WHERE a.warehouse_id=w.id AND m.delta_qty>0 AND m.reason<>'Opening balance') AS incoming,(SELECT COALESCE(-SUM(m.delta_qty),0) FROM stock_movements m JOIN inventory a ON a.id=m.inventory_id WHERE a.warehouse_id=w.id AND m.delta_qty<0) AS outgoing FROM warehouses w LEFT JOIN inventory i ON i.warehouse_id=w.id WHERE w.org_id=? GROUP BY w.id ORDER BY w.id";
             case "orders" -> "SELECT o.id,c.name AS customer,w.name AS warehouse,o.status,o.total,o.created_at FROM orders o JOIN customers c ON c.id=o.customer_id JOIN warehouses w ON w.id=o.warehouse_id WHERE o.org_id=? ORDER BY o.id DESC LIMIT 200";
-            case "suppliers" -> "SELECT id,name,email,lead_days,reliability,fulfillment FROM suppliers WHERE org_id=? ORDER BY id";
+            case "suppliers" -> "SELECT s.id,s.name,s.email,s.lead_days,s.reliability,s.fulfillment,(SELECT COUNT(*) FROM supplier_products q WHERE q.supplier_id=s.id) AS products FROM suppliers s WHERE s.org_id=? ORDER BY s.id";
             case "procurement" -> "SELECT p.id,s.name AS supplier,w.name AS warehouse,x.name AS product,p.quantity,p.unit_cost,p.quantity*p.unit_cost AS total,s.lead_days,p.status,p.created_at FROM purchase_orders p JOIN suppliers s ON s.id=p.supplier_id JOIN warehouses w ON w.id=p.warehouse_id JOIN products x ON x.id=p.product_id WHERE p.org_id=? ORDER BY p.id DESC";
             case "customers" -> "SELECT c.id,c.name,c.email,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.status IN ('SHIPPED','DELIVERED') THEN o.total ELSE 0 END),0) AS purchase_value,MAX(o.created_at) AS last_order_at FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.org_id=c.org_id WHERE c.org_id=? GROUP BY c.id,c.name,c.email ORDER BY c.id";
             case "transfers" -> "SELECT t.id,a.name AS origin,b.name AS destination,p.name AS product,t.quantity,t.status,t.created_at FROM transfers t JOIN warehouses a ON a.id=t.from_warehouse JOIN warehouses b ON b.id=t.to_warehouse JOIN products p ON p.id=t.product_id WHERE t.org_id=? ORDER BY t.id DESC";
@@ -97,7 +97,17 @@ public class Operations {
             sql=sql.replace("WHERE p.org_id=? ORDER BY","WHERE p.org_id=? AND p.status<>'PENDING_APPROVAL' AND p.supplier_id IN (SELECT supplier_id FROM user_suppliers WHERE user_id=?) ORDER BY");
             return db.queryForList(sql,actor().org(),actor().id());
         }
-        return db.queryForList(sql,actor().org());
+        var records=db.queryForList(sql,actor().org());
+        if(module.equals("orders") && !records.isEmpty()){
+            Map<Long,List<String>> lines=new HashMap<>();
+            long first=((Number)records.get(records.size()-1).get("id")).longValue();
+            for(var line:db.queryForList("SELECT l.order_id,p.name,l.quantity FROM order_items l JOIN orders o ON o.id=l.order_id JOIN products p ON p.id=l.product_id WHERE o.org_id=? AND o.id>=? ORDER BY l.id",actor().org(),first)){
+                long order=((Number)line.get("order_id")).longValue();
+                lines.computeIfAbsent(order,k->new ArrayList<>()).add(line.get("name")+" × "+line.get("quantity"));
+            }
+            for(var order:records)order.put("products",String.join(", ",lines.getOrDefault(((Number)order.get("id")).longValue(),List.of())));
+        }
+        return records;
     }
     void audit(String action) { db.update("INSERT INTO audit_logs(org_id,actor,action) VALUES(?,?,?)",actor().org(),actor().email(),action); }
     void owned(String table,long id) {
@@ -169,7 +179,7 @@ public class Operations {
             var rows=db.queryForList("SELECT i.id,i.quantity,i.reserved,p.price,p.cost FROM inventory i JOIN products p ON p.id=i.product_id WHERE i.org_id=? AND i.product_id=? AND i.warehouse_id=? AND p.archived=FALSE FOR UPDATE",actor().org(),line.productId(),input.warehouseId());
             if (rows.isEmpty()) throw bad("Product unavailable in warehouse");
             var row=rows.get(0);
-            if (((Number)row.get("quantity")).intValue()-((Number)row.get("reserved")).intValue()<line.quantity()) throw bad("Insufficient stock for product "+line.productId());
+            if (((Number)row.get("quantity")).intValue()-((Number)row.get("reserved")).intValue()<line.quantity()) throw bad("Only "+(((Number)row.get("quantity")).intValue()-((Number)row.get("reserved")).intValue())+" units are available. Please reduce the quantity.");
             db.update("UPDATE inventory SET reserved=reserved+? WHERE id=?",line.quantity(),row.get("id"));
             BigDecimal price=(BigDecimal)row.get("price"), cost=(BigDecimal)row.get("cost");
             total=total.add(price.multiply(BigDecimal.valueOf(line.quantity())));

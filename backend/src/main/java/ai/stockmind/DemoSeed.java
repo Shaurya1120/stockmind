@@ -25,6 +25,28 @@ public class DemoSeed {
         db.update("INSERT INTO users(org_id,email,password_hash,role,name) VALUES(?,?,?,'ADMIN','Alex Morgan')",org,UUID.randomUUID()+"@demo.invalid",passwords.encode(UUID.randomUUID().toString()));
         long user=id();
         db.update("INSERT INTO demo_accounts(owner_id,demo_id) VALUES(?,?)",owner,user);
+        populate(org);
+        return user;
+    }
+
+    // Only the generated demo principal can reset its own organization.
+    @Transactional public void reset() {
+        SecurityConfig.require("ADMIN");
+        var actor=SecurityConfig.actor();
+        long org=actor.org();
+        var matches=db.queryForList("SELECT u.id FROM demo_accounts d JOIN users u ON u.id=d.demo_id WHERE d.demo_id=? AND u.org_id=? FOR UPDATE",Long.class,actor.id(),org);
+        if(matches.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"Only the demo owner can reset sample data");
+        db.queryForObject("SELECT id FROM organizations WHERE id=? FOR UPDATE",Long.class,org);
+        if(db.queryForObject("SELECT COUNT(*) FROM user_suppliers us JOIN users u ON u.id=us.user_id WHERE u.org_id=?",Integer.class,org)>0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"This demo has linked supplier accounts. Reset is disabled to protect their access.");
+        db.update("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE org_id=?)",org);
+        db.update("DELETE FROM supplier_products WHERE product_id IN (SELECT id FROM products WHERE org_id=?)",org);
+        for(String table: List.of("notifications","automation_runs","automation_settings","scoring_weights","recommendations","stock_movements","transfers","orders","purchase_orders","inventory","products","customers","suppliers","warehouses","audit_logs"))
+            db.update("DELETE FROM "+table+" WHERE org_id=?",org);
+        populate(org);
+    }
+
+    private void populate(long org) {
         var now=LocalDateTime.now();
         List<Long> warehouses=new ArrayList<>(),products=new ArrayList<>(),suppliers=new ArrayList<>(),customers=new ArrayList<>();
         String[] cities={"Mumbai","Bengaluru","Delhi"};
@@ -78,7 +100,6 @@ public class DemoSeed {
         db.update(movement+"SELECT i.org_id,i.id,CASE WHEN t.from_warehouse=i.warehouse_id THEN -t.quantity ELSE t.quantity END,CONCAT('Transfer #',t.id),t.created_at FROM transfers t JOIN inventory i ON i.product_id=t.product_id AND i.warehouse_id IN (t.from_warehouse,t.to_warehouse) WHERE t.org_id=? AND t.status='RECEIVED'",org);
         db.update(movement+"SELECT i.org_id,i.id,i.quantity-COALESCE(SUM(m.delta_qty),0),'Opening balance',? FROM inventory i LEFT JOIN stock_movements m ON m.inventory_id=i.id WHERE i.org_id=? GROUP BY i.id,i.quantity,i.org_id",now.minusDays(90),org);
         intelligence.scan(org,"MANUAL");
-        return user;
     }
     long id() { return db.queryForObject("SELECT LAST_INSERT_ID()",Long.class); }
 }

@@ -62,7 +62,7 @@ public class Intelligence {
     }
     public List<Map<String,Object>> compare(long product) {
         require("ADMIN","WAREHOUSE","SALES"); ops.owned("products",product);
-        var rows=db.queryForList("SELECT s.name,s.lead_days,s.reliability,s.fulfillment,sp.cost,sp.min_qty FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id WHERE sp.product_id=? AND s.org_id=?",product,actor().org());
+        var rows=db.queryForList("SELECT s.id,s.name,s.lead_days,s.reliability,s.fulfillment,sp.cost,sp.min_qty FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id WHERE sp.product_id=? AND s.org_id=?",product,actor().org());
         if(rows.isEmpty()) return rows;
         double minCost=rows.stream().mapToDouble(r->((Number)r.get("cost")).doubleValue()).min().orElse(0);
         double minLead=rows.stream().mapToDouble(r->((Number)r.get("lead_days")).doubleValue()).min().orElse(0);
@@ -128,7 +128,7 @@ public class Intelligence {
             var rows=db.queryForList("SELECT p.name,s.name AS supplier,sp.cost,sp.min_qty FROM supplier_products sp JOIN products p ON p.id=sp.product_id JOIN suppliers s ON s.id=sp.supplier_id WHERE p.org_id=? AND s.org_id=? AND p.archived=FALSE ORDER BY p.name,sp.cost,s.lead_days,s.id",org,org);
             Set<String> seen=new HashSet<>();
             for(var r:rows)if(seen.add(r.get("name").toString()))lines.add(r.get("name")+" · "+r.get("supplier")+" · INR "+r.get("cost")+" (minimum "+r.get("min_qty")+")");
-        } else if(q.matches(".*(best.sell|top product|sold most).*")){
+        } else if(q.matches(".*(best.sell|top product|sold most|selling fastest).*")){
             heading="Best sellers by units in the past 30 days";
             for(var p:db.queryForList("SELECT p.name,SUM(l.quantity) AS units FROM orders o JOIN order_items l ON l.order_id=o.id JOIN products p ON p.id=l.product_id WHERE o.org_id=? AND o.status IN ('DELIVERED','SHIPPED') AND o.created_at>=DATE_SUB(NOW(),INTERVAL 30 DAY) GROUP BY p.id ORDER BY units DESC LIMIT 10",org))
                 lines.add(p.get("name")+" · "+p.get("units")+" sold");
@@ -141,7 +141,7 @@ public class Intelligence {
             for(var p:forecast(org)){
                 int a=((Number)p.get("available")).intValue();
                 if(q.contains("low") && a>((Number)p.get("threshold_qty")).intValue()) continue;
-                if(q.contains("reorder") && (int)p.get("reorder")==0) continue;
+                if((q.contains("reorder") || q.contains("restock")) && (int)p.get("reorder")==0) continue;
                 lines.add(p.get("name")+" · "+a+" available · reorder "+p.get("reorder"));
             }
         } else heading="Try asking about stock, sales, quotes or free capacity";
