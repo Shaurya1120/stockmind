@@ -3,6 +3,8 @@ package ai.stockmind;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -35,10 +37,10 @@ public class DemoSeed {
         var actor=SecurityConfig.actor();
         long org=actor.org();
         var matches=db.queryForList("SELECT u.id FROM demo_accounts d JOIN users u ON u.id=d.demo_id WHERE d.demo_id=? AND u.org_id=? FOR UPDATE",Long.class,actor.id(),org);
-        if(matches.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"Only the demo owner can reset sample data");
+        if(matches.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only the demo owner can reset sample data");
         db.queryForObject("SELECT id FROM organizations WHERE id=? FOR UPDATE",Long.class,org);
         if(db.queryForObject("SELECT COUNT(*) FROM user_suppliers us JOIN users u ON u.id=us.user_id WHERE u.org_id=?",Integer.class,org)>0)
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"This demo has linked supplier accounts. Reset is disabled to protect their access.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"This demo has linked supplier accounts. Reset is disabled to protect their access.");
         db.update("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE org_id=?)",org);
         db.update("DELETE FROM supplier_products WHERE product_id IN (SELECT id FROM products WHERE org_id=?)",org);
         for(String table: List.of("notifications","automation_runs","automation_settings","scoring_weights","recommendations","stock_movements","transfers","orders","purchase_orders","inventory","products","customers","suppliers","warehouses","audit_logs"))
