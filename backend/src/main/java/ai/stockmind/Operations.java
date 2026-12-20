@@ -18,6 +18,7 @@ public class Operations {
     static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.CONFLICT,message); }
     long count(String sql, Object... args) { return db.queryForObject(sql,Long.class,args); }
     BigDecimal money(String sql,Object... args) { return db.queryForObject(sql,BigDecimal.class,args); }
+    @Transactional(readOnly = true)
     public Map<String,Object> dashboard() {
         require("ADMIN","WAREHOUSE","SALES");
         long org=actor().org();

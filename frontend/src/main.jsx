@@ -77,10 +77,20 @@ function NetworkView({warehouses=[]}){
   </div>
 }
 function Dashboard(){
-  const [data,setData]=useState(null),[error,setError]=useState(''),[version,setVersion]=useState(0);
-  useEffect(()=>{let live=true;setError('');api.get('/dashboard').then(r=>live&&setData(r.data)).catch(e=>live&&setError(errorText(e)));return()=>{live=false}},[version]);
+  const [data,setData]=useState(null),[error,setError]=useState(''),[version,setVersion]=useState(0),[slow,setSlow]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    const controller=new AbortController();
+    setError('');setSlow(false);
+    const timer=setTimeout(()=>{if(live)setSlow(true);},10000);
+    api.get('/dashboard',{timeout:90000,signal:controller.signal})
+      .then(r=>{if(live)setData(r.data);})
+      .catch(e=>{if(live)setError(e.code==='ECONNABORTED'?'The server took too long to respond. Please retry.':errorText(e));})
+      .finally(()=>clearTimeout(timer));
+    return()=>{live=false;clearTimeout(timer);controller.abort();};
+  },[version]);
   if(error)return <div className="error">{error} <button onClick={()=>setVersion(v=>v+1)}>Retry</button></div>;
-  if(!data)return <p>Loading command center…</p>;
+  if(!data)return <div role="status"><p>Loading command center…</p>{slow&&<><p>The server may be waking up. This can take about a minute.</p><button className="outline" onClick={()=>setVersion(v=>v+1)}>Retry</button></>}</div>;
   return <>
     <div className="page-head"><div><div className="eyebrow"><span className="rule"/> WORKSPACE OVERVIEW</div><h1>Command center</h1><p>Your supply chain, at a glance.</p></div><button className="outline" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/> Refresh</button></div>
     <div className="metrics">{[['Inventory value',money(data.inventoryValue),Boxes],['Revenue',money(data.revenue),BarChart3],['Gross profit',money(data.profit),Activity],['Active orders',data.activeOrders,Truck]].map(([label,value,Icon],i)=><div className={'metric metric'+i} key={label}><Icon size={20}/><span>{label}</span><strong>{value}</strong></div>)}</div>
