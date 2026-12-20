@@ -15,6 +15,7 @@ import './style.css';
 import './desks.css';
 import './editorial.css';
 import './signature.css';
+import './palette.css';
 
 const modules=[
   ['overview','Command center',LayoutDashboard],['products','Inventory',Boxes],['warehouses','Warehouses',Warehouse],

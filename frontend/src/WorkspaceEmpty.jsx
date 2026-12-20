@@ -7,22 +7,27 @@ const content={
   customers:{icon:Users,eyebrow:'Customer workspace',title:'Your customer directory',description:'Create customer profiles to connect orders with purchase history.',action:'Add customer',scene:'Customer connections',steps:['Create a customer','Link a customer order']}
 };
 
-function Block({x,y,height=25,wide=36,building=false}){
+const materials={
+  products:{left:'#ad764a',right:'#775036',roof:'#e9b77c',edge:'#f6d4a2',detail:'#f7d3a1'},
+  suppliers:{left:'#577c9e',right:'#304d70',roof:'#9dbad1',edge:'#c6dceb',detail:'#e9b679'},
+  customers:{left:'#8279ac',right:'#514c7d',roof:'#b7a8d7',edge:'#d8c9ee',detail:'#e0d1ff'}
+};
+function Block({x,y,height=25,wide=36,building=false,material}){
   const half=wide/2, slope=wide/4, top=y-height;
   const roof=`${x},${top-2*slope} ${x+half},${top-slope} ${x},${top} ${x-half},${top-slope}`;
   const left=`${x-half},${top-slope} ${x},${top} ${x},${y} ${x-half},${y-slope}`;
   const right=`${x},${top} ${x+half},${top-slope} ${x+half},${y-slope} ${x},${y}`;
   return <g strokeLinejoin="round">
-    <polygon points={left} fill={building?'#39877d':'#b37a45'} stroke={building?'#75b9a3':'#e3b27b'} strokeWidth=".7"/>
-    <polygon points={right} fill={building?'#215951':'#86552f'} stroke={building?'#559783':'#bd8957'} strokeWidth=".7"/>
-    <polygon points={roof} fill={building?'#8ac5a9':'#e9bb83'} stroke={building?'#b1dec3':'#f5d3a0'} strokeWidth=".8"/>
+    <polygon points={left} fill={material.left} stroke={material.edge} strokeWidth=".7"/>
+    <polygon points={right} fill={material.right} stroke={material.left} strokeWidth=".7"/>
+    <polygon points={roof} fill={material.roof} stroke={material.edge} strokeWidth=".8"/>
     {building?<>
-      <path d={`M ${x-half*.72} ${top-slope*1.02} L ${x} ${top-slope*.3} L ${x+half*.72} ${top-slope*1.02}`} fill="none" stroke="#438c78" strokeWidth="1.2"/>
+      <path d={`M ${x-half*.72} ${top-slope*1.02} L ${x} ${top-slope*.3} L ${x+half*.72} ${top-slope*1.02}`} fill="none" stroke={material.left} strokeWidth="1.2"/>
       {[.22,.48,.74].map((v,i)=><g key={i}>
-        <path d={`M ${x-half+half*v} ${top-slope+slope*v+height*.27} l ${half*.16} ${slope*.16} v ${height*.32} l -${half*.16} -${slope*.16} Z`} fill="#bce6bd"/>
-        <path d={`M ${x+half*v} ${top-slope*v+height*.27} l ${half*.16} -${slope*.16} v ${height*.32} l -${half*.16} ${slope*.16} Z`} fill="#70b8a1"/>
+        <path d={`M ${x-half+half*v} ${top-slope+slope*v+height*.27} l ${half*.16} ${slope*.16} v ${height*.32} l -${half*.16} -${slope*.16} Z`} fill={material.edge}/>
+        <path d={`M ${x+half*v} ${top-slope*v+height*.27} l ${half*.16} -${slope*.16} v ${height*.32} l -${half*.16} ${slope*.16} Z`} fill={material.detail}/>
       </g>)}
-    </>:<path d={`M ${x-half*.35} ${top-slope*1.65} L ${x+half*.65} ${top-slope*.65} M ${x+half*.65} ${top-slope*.65} v ${height*.34}`} fill="none" stroke="#f7d3a1" strokeWidth="1.6"/>}
+    </>:<path d={`M ${x-half*.35} ${top-slope*1.65} L ${x+half*.65} ${top-slope*.65} M ${x+half*.65} ${top-slope*.65} v ${height*.34}`} fill="none" stroke={material.detail} strokeWidth="1.6"/>}
   </g>;
 }
 
@@ -33,7 +38,7 @@ function Blueprint({module,label}){
     <svg viewBox="0 0 360 204">
       <defs>
         <pattern id={'grid-'+module} width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#6b9b93" opacity=".5"/></pattern>
-        <radialGradient id={'floor-'+module}><stop stopColor="#477b66"/><stop offset="1" stopColor="#214e48"/></radialGradient>
+        <radialGradient id={'floor-'+module}><stop stopColor={module==='suppliers'?'#725848':module==='customers'?'#446481':'#5b547d'}/><stop offset="1" stopColor={module==='suppliers'?'#49343a':module==='customers'?'#253e58':'#363254'}/></radialGradient>
       </defs>
       <rect width="360" height="204" fill={'url(#grid-'+module+')'}/>
       <polygon points="22,125 179,49 338,125 179,201" fill={'url(#floor-'+module+')'} stroke="#6a9e8c" strokeWidth="1"/>
@@ -42,7 +47,7 @@ function Blueprint({module,label}){
         <path d="M 30 124 L 179 53 L 330 124 L 179 195 Z M 60 123 L 179 67 L 300 123 L 179 180 Z"/>
       </g>
       {module!=='products'&&<g fill="none" stroke="#c8f169" strokeWidth="1.6" strokeDasharray="4 4" opacity=".85"><path d="M 176 110 L 87 137 M 176 110 L 265 139 M 176 110 L 180 170"/></g>}
-      {nodes.map(([x,y,h,w],i)=><Block key={i} x={x} y={y} height={h} wide={w} building={module!=='products'}/>)}
+      {nodes.map(([x,y,h,w],i)=><Block key={i} x={x} y={y} height={h} wide={w} building={module!=='products'} material={materials[module]}/>)}
     </svg>
     <span>{label} · illustration</span>
   </div>;

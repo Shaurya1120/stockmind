@@ -35,7 +35,7 @@ function Prism({x,y,z=0,w=1,d=1,h=1,colors=['#628a81','#426b60','#9db9a6']}){
   </g>;
 }
 function Rack({x,y,active}){
-  const steel=active?['#267c6b','#195b50','#5ab49c']:['#50766c','#365c54','#86a79a'];
+  const steel=active?['#527ea6','#345570','#9cbbd3']:['#687c91','#42566b','#a5b5c7'];
   const box=['#bd8954','#916239','#e3b87d'];
   return <g>
     <Prism x={x} y={y} w={1.65} d={.65} h={.1} colors={steel}/>
@@ -59,7 +59,7 @@ export function WarehouseSchematic({warehouses=[],large=false,onSelect}){
         <polygon points={[point(0,7),point(9,7),point(9,7,-.22),point(0,7,-.22)].join(' ')} fill="#a6c0b9"/>
         <polygon points={[point(9,0),point(9,7),point(9,7,-.22),point(9,0,-.22)].join(' ')} fill="#8eaca4"/>
         {Array.from({length:8},(_,i)=><polyline key={i} points={[point(0,i),point(9,i)].join(' ')} stroke="#b9cfca" strokeWidth=".8"/>)}
-        {[0,1,2].map((z)=><polygon key={z} points={[point(.55,.5+z*2),point(8.2,.5+z*2),point(8.2,1.65+z*2),point(.55,1.65+z*2)].join(' ')} fill={zone===z?'#b3dbba':'#c8d9d4'} stroke={zone===z?'#468a71':'#b5cbc4'}/>)}
+        {[0,1,2].map((z)=><polygon key={z} points={[point(.55,.5+z*2),point(8.2,.5+z*2),point(8.2,1.65+z*2),point(.55,1.65+z*2)].join(' ')} fill={zone===z?'#afcce9':'#cbd5e0'} stroke={zone===z?'#537fa9':'#b3c2d1'}/>)}
         {[0,1,2].flatMap(z=>[0,1,2,3].map(i=>({z,i}))).sort((a,b)=>(a.z*2+a.i*1.8)-(b.z*2+b.i*1.8)).map(({z,i})=><Rack key={z+'-'+i} x={.7+i*1.85} y={.65+z*2} active={zone===z}/>)}
         {[0,1,2].map(i=><Prism key={i} x={7.2} y={4.6+i*.7} w={.65} d={.55} h={.55} colors={['#bd8954','#916239','#e3b87d']}/>)}
       </svg>
@@ -74,12 +74,12 @@ export function WarehouseSchematic({warehouses=[],large=false,onSelect}){
 }
 export function RevenueChart({data=[]}){
   return <div className="sm-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:12,right:12,left:0,bottom:0}}>
-    <defs><linearGradient id="smRevenue" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#269b7c" stopOpacity=".28"/><stop offset="100%" stopColor="#269b7c" stopOpacity=".02"/></linearGradient></defs>
+    <defs><linearGradient id="smRevenue" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#5488c7" stopOpacity=".28"/><stop offset="100%" stopColor="#5488c7" stopOpacity=".02"/></linearGradient></defs>
     <CartesianGrid vertical={false} stroke="#e3eaf0" strokeDasharray="3 4"/><XAxis dataKey="day" tickFormatter={v=>String(v).slice(5,10)} tick={axis} axisLine={false} tickLine={false}/><YAxis width={62} tickFormatter={money} tick={axis} axisLine={false} tickLine={false}/>
-    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area type="monotone" dataKey="revenue" stroke="#18866c" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
+    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area type="monotone" dataKey="revenue" stroke="#467bb9" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
   </AreaChart></ResponsiveContainer></div>;
 }
-function TrendLine({values=[],color='#18866c'}){
+function TrendLine({values=[],color='#467bb9'}){
   if(values.length<2)return null;
   const max=Math.max(...values),min=Math.min(...values),range=max-min||1;
   const points=values.map((v,i)=>[3+i*88/(values.length-1),27-(v-min)*23/range].join(',')).join(' ');
@@ -100,20 +100,20 @@ function CommandNetwork({warehouses}){
   return <div className="sm-command-network">
     <div className="sm-map-heading"><span><i/> Location network</span><small>Schematic</small></div>
     <svg viewBox="0 0 480 215" role="group" aria-label="Warehouse locations, shown schematically">
-      <defs><pattern id="command-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#6d9989" strokeWidth=".6" opacity=".35"/></pattern></defs>
+      <defs><pattern id="command-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#8caacc" strokeWidth=".6" opacity=".35"/></pattern></defs>
       <rect width="480" height="215" fill="url(#command-grid)"/>
-      <g fill="none" stroke="#79aa94" strokeWidth=".85" opacity=".32">{contours.map((d,i)=><path key={i} d={d}/>)}</g>
-      <path d="M 12 18 h 16 M 20 10 v 16 M 452 190 h 16 M 460 182 v 16" stroke="#a0c6a6" opacity=".65"/>
+      <g fill="none" stroke="#91b5db" strokeWidth=".85" opacity=".32">{contours.map((d,i)=><path key={i} d={d}/>)}</g>
+      <path d="M 12 18 h 16 M 20 10 v 16 M 452 190 h 16 M 460 182 v 16" stroke="#a9c5e3" opacity=".65"/>
       {locations.map((w,i)=>{
         const [x,y]=positions[i],active=current?.id===w.id;
         return <g key={w.id} role="button" tabIndex={0} aria-label={`Select ${w.name}`} aria-pressed={active}
           onClick={()=>setSelected(w.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(w.id);}}} className="sm-map-node">
-          <circle cx={x} cy={y} r="16" fill="#b6ee72" opacity={active ? .18 : .08}/>
-          <circle cx={x} cy={y} r="10" fill="#173d35" stroke={active?'#c8f169':'#8bbda5'} strokeWidth="1.5"/>
-          <path d={`M ${x-5} ${y+3} v -6 l 5 -3 5 3 v 6 h -10 m 3 0 v -4 h 4 v 4`} fill="none" stroke={active?'#d5f582':'#b5d8c0'} strokeWidth="1.2"/>
+          <circle cx={x} cy={y} r="16" fill="#9bc5ff" opacity={active ? .18 : .08}/>
+          <circle cx={x} cy={y} r="10" fill="#203b59" stroke={active?'#c1dcff':'#8baacc'} strokeWidth="1.5"/>
+          <path d={`M ${x-5} ${y+3} v -6 l 5 -3 5 3 v 6 h -10 m 3 0 v -4 h 4 v 4`} fill="none" stroke={active?'#d2e6ff':'#b5cee7'} strokeWidth="1.2"/>
         </g>;
       })}
-      {!locations.length&&<g transform="translate(242 116)" fill="none" stroke="#b6e589"><circle r="13" opacity=".7"/><path d="M-5 0 H5 M0 -5 V5"/></g>}
+      {!locations.length&&<g transform="translate(242 116)" fill="none" stroke="#a9ceff"><circle r="13" opacity=".7"/><path d="M-5 0 H5 M0 -5 V5"/></g>}
     </svg>
     <div className="sm-map-footer">
       {current?<><div><strong>{current.name}</strong><small>{num(current.used)} / {num(current.capacity)} units</small></div><b>{pct(current.used,current.capacity)}%</b></>:

@@ -1,0 +1,132 @@
+/* Workspace colors */
+.sm-shell {background:#eef1f5;color:#203047}
+.sm-main {
+  background-color:#f5f3ee;
+  background-image:radial-gradient(ellipse at 100% 0%,#dce8f5 0%,transparent 38%),
+    radial-gradient(ellipse at 0% 60%,#f7e8d5 0%,transparent 40%),
+    radial-gradient(#748ba326 .8px,transparent .8px);
+  background-size:auto,auto,20px 20px;
+}
+.sm-sidebar {background:linear-gradient(175deg,#192b43,#142237 72%);border-color:#34465e;color:#e8eef7;box-shadow:3px 0 18px #14263d20}
+.sm-sidebar .sm-brand {color:#f2f5fa}
+.sm-sidebar .sm-logo {background:#d4ee80;color:#24374a;box-shadow:0 4px 12px #0c192b55}
+.sm-sidebar .sm-brand b {color:#b5c5de}
+.sm-sidebar .sm-workspace-label {background:#263b55;border-color:#3a506d}
+.sm-sidebar .sm-workspace-icon {background:#344e70;color:#adcdf8}
+.sm-sidebar .sm-workspace-label small,.sm-sidebar .sm-profile small {color:#acbdd3}
+.sm-sidebar .sm-group-title {color:#94a9c4}
+.sm-sidebar .sm-nav-link {color:#d1dceb}
+.sm-sidebar .sm-nav-link svg {color:#9fb4cf}
+.sm-sidebar .sm-nav-link:hover,.sm-sidebar .sm-collapse:hover {background:#283e59;color:#fff}
+.sm-sidebar .sm-nav-link.active {background:linear-gradient(100deg,#355575,#294361);color:#f0f6ff}
+.sm-sidebar .sm-nav-link.active svg {color:#b4d3ff}
+.sm-sidebar .sm-nav-link.active:before {background:#a7caff}
+.sm-sidebar .sm-profile {border-color:#3b4d65}
+.sm-sidebar .sm-avatar {background:#d6ed88;color:#24374a}
+.sm-sidebar .sm-profile button,.sm-sidebar .sm-collapse {color:#b5c5d9}
+.sm-sidebar .sm-profile button:hover {background:#30445d}
+.sm-sidebar .sm-nav {scrollbar-color:#526982 transparent}
+.sm-topbar {background:#f9fafcf2;border-color:#d6dfe8}
+.sm-crumb strong,.sm-section-heading h3 {color:#233750}
+.sm-section-heading>span {background:#e8eff8;border-color:#c9d8e8;color:#405c7b}
+
+/* Warehouse photography anchors the command center */
+.sm-command-feature {
+  grid-template-columns:minmax(0,1fr) minmax(235px,32%);
+  align-items:center;min-height:310px;
+  background:linear-gradient(90deg,#14283bf5 0%,#193349e8 32%,#1b344d75 67%,#12273b38 100%),
+    url('/assets/warehouse-interior.jpg') center 54%/cover;
+  border-color:#43576a;box-shadow:0 13px 28px #19324c30,inset 0 1px #ffffff35;
+}
+.sm-command-feature:before {display:none}
+.sm-command-feature .sm-hero-tag {background:#203d53b8;border-color:#8fa6b766;color:#dbe9f9}
+.sm-command-feature .sm-hero-tag span {background:#cbed79}
+.sm-command-feature p,.sm-hero-secondary {color:#dbe5ef}
+.sm-command-feature .sm-hero-link {background:#d1ed7e;color:#25352c;margin:0}
+.sm-command-network {background:linear-gradient(145deg,#233e57ed,#172d43f5);border-color:#72889f;box-shadow:0 9px 22px #0a182e66}
+.sm-map-heading,.sm-map-footer {border-color:#5d748966}
+.sm-map-heading span,.sm-map-footer b,.sm-map-footer a {color:#c3dbff}
+.sm-map-heading i {background:#9bc4ff;box-shadow:0 0 8px #88baff88}
+.sm-map-heading small,.sm-map-footer small {color:#b7cbe1}
+.sm-map-footer {background:#182d43b8}
+.sm-command-network svg {max-height:115px}
+.sm-map-node:hover circle,.sm-map-node:focus-visible circle {stroke:#c5dcff}
+
+/* Metrics and surfaces */
+.sm-desk>.sm-stats .sm-tone-green {background:linear-gradient(135deg,#203853,#355777);border-color:#4a6987}
+.sm-desk>.sm-stats .sm-tone-green .sm-stat-icon {background:#466687;color:#c7e0ff}
+.sm-desk>.sm-stats .sm-tone-blue {background:linear-gradient(135deg,#fffefa,#dce8f7);border-color:#c5d6e9}
+.sm-desk>.sm-stats .sm-tone-teal {background:linear-gradient(135deg,#fffaff,#e9e2f4);border-color:#d8cde8}
+.sm-desk>.sm-stats .sm-tone-teal .sm-stat-icon {background:#e5d9f4;color:#65468e}
+.sm-desk>.sm-stats .sm-tone-amber {background:linear-gradient(135deg,#fffaf1,#f4dfc7);border-color:#e5cfb2}
+.sm-desk>.sm-stats .sm-stat:after {background:repeating-radial-gradient(ellipse at center,transparent 0 8px,#7185a025 9px 10px,transparent 11px 15px)}
+.sm-fulfillment-strip {background:linear-gradient(100deg,#fffdf7,#e9eff7);border-color:#d1dbe7}
+.sm-content .sm-panel,.sm-content .panel {border-color:#d4dee7;box-shadow:0 5px 16px #253e5912}
+.sm-content .sm-dark,.sm-dashboard-grid .sm-warehouse {background:linear-gradient(145deg,#1d314a,#263e58);border-color:#425974;color:#edf4ff}
+.sm-dashboard-grid .sm-warehouse .sm-iso-stage,.sm-warehouse.large .sm-iso-stage {background-color:#20374c;background-image:radial-gradient(#7895ae 1px,transparent 1px);background-size:18px 18px;border-color:#476078}
+.sm-dashboard-grid .sm-warehouse .sm-kicker,.sm-dashboard-grid .sm-warehouse label,.sm-dashboard-grid .sm-warehouse .sm-util span,.sm-dashboard-grid .sm-warehouse .sm-zone>span {color:#b6cbe0}
+.sm-dashboard-grid .sm-warehouse .sm-util strong {color:#b5d5ff}
+.sm-dashboard-grid .sm-warehouse .sm-progress i,.sm-progress i {background:#568cca}
+.sm-dashboard-grid .sm-warehouse .sm-zone button.active {background:#a9ceff;color:#20364f}
+.sm-chart-empty {background-color:#f1f5fa;background-image:linear-gradient(#d9e3ef 1px,transparent 1px),linear-gradient(90deg,#d9e3ef 1px,transparent 1px);border-color:#cedbe9}
+.sm-chart-empty:before {background:radial-gradient(ellipse at center,#f5f8fc 13%,#f5f8fcc0 45%,transparent 80%)}
+.sm-inline,.sm-content .textbtn {color:#315f91}
+.sm-content .table-panel {background:#fffdf8}
+.sm-content .table-panel th {background:#e7edf5;color:#3d5571}
+
+/* Each workspace has its own color and photography */
+.sm-editorial-head>div:first-child {
+  --accent:#c1d9ff;
+  background:linear-gradient(120deg,#1c3048,#304c69);
+  border-color:#506780;box-shadow:0 10px 24px #253d5724,inset 0 1px #ffffff30;
+}
+.sm-editorial-products>div:first-child {--accent:#e2c2ff;background:linear-gradient(115deg,#292b47,#45476c);border-color:#656487}
+.sm-editorial-suppliers>div:first-child,.sm-editorial-procurement>div:first-child {--accent:#ffcc93;background:linear-gradient(115deg,#3a2b39,#69432d);border-color:#84624b}
+.sm-editorial-customers>div:first-child {--accent:#b9d4ff;background:linear-gradient(115deg,#1b304a,#304d70);border-color:#526c8c}
+.sm-editorial-warehouses>div:first-child,.sm-editorial-orders>div:first-child {--accent:#c0dcff;background:linear-gradient(115deg,#192e46,#34516c)}
+.sm-editorial-transfers>div:first-child,.sm-editorial-movements>div:first-child {--accent:#f5c69a;background:linear-gradient(115deg,#302c43,#514063)}
+.sm-editorial-automation>div:first-child,.sm-editorial-recommendations>div:first-child {--accent:#d6c1ff;background:linear-gradient(115deg,#302844,#51416f)}
+.sm-content .sm-editorial-products h1 {color:white}
+.sm-content .sm-editorial-products p,.sm-content .sm-editorial-products .eyebrow {color:#e1dcf2}
+.sm-content .sm-editorial-head .eyebrow {color:var(--accent)}
+.sm-content .sm-editorial-head .rule {background:var(--accent)}
+.sm-content .sm-editorial-head .dark,.sm-empty-action {background:#294d76;border-color:#294d76;color:#fff}
+.sm-content .sm-editorial-head .outline {border-color:#c5d1df;color:#304763;background:#fffdf9}
+.sm-workspace-empty {background:#fffdf8;border-color:#d8dfe8;box-shadow:0 8px 22px #293d5517}
+.sm-empty-icon {background:#e6eaf6;border-color:#cbd6e8;color:#3a5280}
+.sm-empty-copy h2 {color:#26384e}
+.sm-empty-copy p,.sm-empty-copy .sm-kicker {color:#50647b}
+.sm-empty-steps span {background:#edf2f8;color:#39536f;border-color:#d2deeb}
+.sm-empty-steps b {color:#5d7391}
+.sm-empty-products .sm-blueprint {background:radial-gradient(ellipse at center,#514e79,#302e50 75%)}
+.sm-empty-suppliers {background:#fff8ee}
+.sm-empty-suppliers .sm-blueprint {background:radial-gradient(ellipse at center,#725241,#402d36 75%)}
+.sm-empty-customers {background:linear-gradient(120deg,#263b55,#1b2d43);border-color:#526b84}
+.sm-empty-customers .sm-empty-copy h2 {color:#fffaf0}
+.sm-empty-customers .sm-empty-copy p,.sm-empty-customers .sm-empty-copy .sm-kicker {color:#c7d7e9}
+.sm-empty-customers .sm-empty-icon {background:#385675;color:#c2dbff;border-color:#567491}
+.sm-empty-customers .sm-empty-steps span {background:#304b68;color:#e0ebf8;border-color:#4c6682}
+.sm-empty-customers .sm-empty-action {background:#bad7ff;color:#1d3451}
+.sm-empty-customers .sm-blueprint {background:radial-gradient(ellipse at center,#355b7b,#1a3047 75%);border-color:#506984}
+.sm-supplier-profile {background:linear-gradient(145deg,#fffaf2,#f1e5d7);border-color:#e0cdb8}
+.sm-supplier-mark {background:linear-gradient(145deg,#78503b,#47313c);color:#ffd19b}
+.sm-chat-header,.sm-planning-strip {background:linear-gradient(120deg,#2e294c,#514475);border-color:#655583;color:#f0e7ff}
+.sm-chat-header small,.sm-planning-strip p,.sm-planning-metrics small {color:#d5c8ee}
+.sm-planning-strip .sm-kicker,.sm-planning-metrics strong {color:#e5ceff}
+.sm-planning-metrics>div {background:#493d69;border-color:#746394}
+.sm-chat-symbol {background:#e9dff8;color:#654b97}
+.sm-content .sm-dark-link {background:#bdd7ff;color:#20354f}
+.sm-content .dark,.sm-content .lime,.sm-compose button {background:#294d76;border-color:#294d76;color:#fff}
+.sm-content .dark:hover,.sm-content .lime:hover,.sm-compose button:hover {background:#365f8f}
+.sm-content .sm-empty-customers .sm-empty-action {background:#bad7ff;color:#1d3451}
+.sm-content .sm-empty-action {background:#294d76;color:#fff}
+.sm-stat-icon,.sm-row-icon {background:#e2ecf8;color:#315c8b}
+.sm-tone-teal .sm-stat-icon {background:#eadff6;color:#684891}
+.sm-tone-amber .sm-stat-icon {background:#f8e5cf;color:#96581f}
+.sm-supplier-reliability em {background:#af7847}
+.sm-content .sm-badge:not(.amber),.sm-content .status {background:#e4edf8;color:#315a86}
+.sm-content .sm-view-toggle button.active,.sm-content .sm-zone button.active {background:#dce9f9;color:#284d79;border-color:#abc5e2}
+@media(max-width:680px) {
+  .sm-command-feature {grid-template-columns:1fr;background-position:58% center}
+  .sm-command-network svg {max-height:95px}
+}
