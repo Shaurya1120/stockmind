@@ -44,7 +44,7 @@ function IsoWarehouse({variant=0}){
 }
 function Landing({open}){
   return <div className="landing">
-    <header className="topbar"><Link to="/" className="plain"><Brand/></Link><nav><a href="#platform">Platform</a><a href="#network">Network</a><a href="#intelligence">Intelligence</a></nav><button className="outline" onClick={open}>Sign in <ArrowRight size={16}/></button></header>
+    <header className="topbar"><Link to="/" className="plain"><Brand/></Link><nav><a href="#platform">Platform</a></nav><button className="outline" onClick={open}>Sign in <ArrowRight size={16}/></button></header>
     <section className="hero">
       <div className="hero-image"/>
       <motion.div className="hero-copy" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
@@ -66,8 +66,6 @@ function Landing({open}){
         {[[Boxes,'Inventory','Track stock across locations'],[Waypoints,'Connected operations','Follow orders and purchases'],[Sparkles,'Intelligent guidance','Review data-driven recommendations']].map(([Icon,title,sub])=><div className="feature" key={title}><span><Icon size={20}/></span><div><strong>{title}</strong><small>{sub}</small></div><ChevronRight size={17}/></div>)}
       </div></div>
     </section>
-    <section id="network" className="network"><div className="section-wrap network-inner"><div><div className="eyebrow light"><span className="rule"/> NETWORK VIEW</div><h2>Every location,<br/>in perspective.</h2><p>Explore warehouse capacity and stock distribution from your operational workspace.</p><button className="lime" onClick={open}>Open workspace <ArrowRight size={17}/></button></div><div className="network-art"><div className="network-lines"/>{[0,1,2].map(i=><div className={'node node'+i} key={i}><IsoWarehouse variant={i}/></div>)}</div></div></section>
-    <section id="intelligence" className="section-wrap bottom-intro"><Sparkles/><div><div className="eyebrow">INTELLIGENCE</div><h2>From signals to action.</h2></div><button className="dark" onClick={open}>Sign in <ArrowRight size={17}/></button></section>
     <footer><Brand/><span>Inventory and supply management</span></footer>
   </div>
 }
