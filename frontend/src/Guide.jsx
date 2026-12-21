@@ -9,12 +9,6 @@ export const describe=s=>String(s).replace(/Created (warehouses|customers|suppli
 export function QuickStart({data,user}){
   const admin=user.role==='ADMIN';
   return <>
-    <div className="quick-links">
-      {admin&&<Link to="/app/products?new=product"><Plus/>Add product</Link>}
-      {['SALES','ADMIN'].includes(user.role)&&<Link to="/app/orders?new=order"><ShoppingCart/>Create order</Link>}
-      <Link to="/app/forecast"><ChartLine/>Plan restocking</Link>
-      <Link to="/app/products?stock=Restock">{data.lowStock} running low <ArrowUpRight/></Link>
-    </div>
     {!user.demo&&admin&&(!data.productCount||!data.warehouses.length||!data.suppliers||!data.recent.length)&&
       <section className="sm-panel starter"><div className="sm-panel-head"><h3>Set up your first order</h3><Link className="sm-inline" to="/app/settings">Try the fictional demo →</Link></div>
       <div>{[[Warehouse,'Add a warehouse','warehouses',data.warehouses.length],[Boxes,'Add products','products',data.productCount],[Truck,'Add suppliers','suppliers',data.suppliers],[ShoppingCart,'Create an order','orders',data.recent.length],[ChartLine,'Explore forecasts','forecast',data.sales.length]].map(([Icon,name,path,done],i)=>

@@ -53,27 +53,44 @@ function ListPanel({name,to,children}){
 export function DashboardVisual({user,Photo,data:d,refresh}){
   const [selected,set]=useState(null),[locations,update]=useState([]);
   useEffect(()=>{if(selected&&!locations.length)api.get('/inventory/by-warehouse').then(r=>update(r.data)).catch(()=>update([]))},[selected]);
+  const pending=d.orderStages.filter(x=>['CONFIRMED','PROCESSING'].includes(x.status)).reduce((n,x)=>n+Number(x.count),0);
   return <>
-    <section className="welcome"><div><small>{user.demo?'NORTHSTAR ELECTRONICS  /  FICTIONAL DEMO':'BUSINESS OVERVIEW'}</small>
-      <h1>Welcome back, {user.name.split(' ')[0]}</h1>
-      <Link to="/app/recommendations">{d.lowStock} products running low · {d.pending} purchases to review <ArrowRight size={15}/></Link></div>
-      <button aria-label="Refresh dashboard" onClick={refresh}><Activity size={17}/></button></section>
-    <QuickStart data={d} user={user}/>
-    <Metrics items={[[ 'Total products',d.productCount,Boxes,'#2563eb'],['Inventory value',d.inventoryValue,Layers3,'#087f70',true],['Pending orders',d.orderStages.filter(x=>['CONFIRMED','PROCESSING'].includes(x.status)).reduce((n,x)=>n+Number(x.count),0),Truck,'#7651ca'],['Low stock products',d.lowStock,Activity,'#d97706']]}/>
-    <div className="overview-grid">
+    <section className="welcome dashboard-welcome">
+      <div className="welcome-copy"><small>{user.demo?'FICTIONAL DEMO WORKSPACE':'WORKSPACE OVERVIEW'}</small>
+        <h1>Dashboard</h1>
+        <p>Welcome back, {user.name.split(' ')[0]}. Here’s what’s happening in your business.</p>
+        <div className="welcome-actions">
+          {user.role==='ADMIN'&&<Link className="welcome-primary" to="/app/products?new=product">Add product <ArrowRight size={15}/></Link>}
+          {['ADMIN','SALES'].includes(user.role)&&<Link className="welcome-secondary" to="/app/orders?new=order">Create order</Link>}
+        </div>
+      </div>
+      <div className="welcome-signal" aria-label="Warehouse space summary">
+        <span>WAREHOUSE SPACE</span>
+        <strong>{pct(sum(d.warehouses,'used'),sum(d.warehouses,'capacity'))}%</strong>
+        <div className="signal-track"><i style={{width:Math.min(100,pct(sum(d.warehouses,'used'),sum(d.warehouses,'capacity')))+'%'}}/></div>
+        <small>{num(d.warehouses.length)} locations</small>
+      </div>
+      <button className="welcome-refresh" aria-label="Refresh dashboard" onClick={refresh}><Activity size={17}/></button>
+    </section>
+    <div className="dashboard-section-title"><h2>Business at a glance</h2><span>Current workspace</span></div>
+    <Metrics items={[[ 'Total products',d.productCount,Boxes,'#2563eb'],['Inventory value',d.inventoryValue,Layers3,'#087f70',true],['Pending orders',pending,Truck,'#7651ca'],['Low stock products',d.lowStock,Activity,'#d97706']]}/>
+    <div className="overview-grid dashboard-grid">
       <section className="sm-panel"><PanelHead eyebrow="Shipped & delivered" title="Sales performance"><span className="sm-chip">Past 30 days</span></PanelHead>
-        {d.sales.length?<RevenueChart data={d.sales}/>:<p>Ship an order to see revenue here.</p>}
+        {d.sales.length?<RevenueChart data={d.sales}/>:<div className="chart-empty"><BarChart3 size={24}/><strong>No sales yet</strong><span>Revenue appears when an order ships.</span></div>}
         <small>All-time revenue {money(d.revenue)} · Gross profit {money(d.profit)}</small></section>
       <Capacity rows={d.warehouses} select={set}/>
       <ListPanel name="Low stock" to="products?stock=Restock">{d.attention.map(p=><div key={p.id}><Photo name={p.name}/><strong>{p.name}</strong><span className="pill warn">{p.available} left</span></div>)}</ListPanel>
       <ListPanel name="Recent orders" to="orders">{d.recent.map(o=><div key={o.id}><strong>#{o.id} · {o.name}</strong><small>{title(o.status)}</small><b>{money(o.total)}</b></div>)}</ListPanel>
-      <ListPanel name="Recent activity" to={user.role==='ADMIN'?'audit':'movements'}>{d.activity.slice(0,5).map((a,i)=><div key={i}><Activity size={15}/>{describe(a.action)}<small>{String(a.created_at).slice(0,10)}</small></div>)}</ListPanel>
-      <section className="sm-panel"><PanelHead eyebrow="Rule-based" title="Next actions"/>
-        {d.lowStock>0&&<Link className="notice" to="/app/recommendations">Review restock suggestions →</Link>}
-        {d.pending>0&&<Link className="notice" to="/app/procurement">Review pending purchases →</Link>}
-        <Link className="notice" to={d.activeOrders?'/app/orders':'/app/products'}>{d.activeOrders?'Check active orders':'Review inventory'} →</Link>
-      </section>
     </div>
+    <details className="dashboard-more"><summary>More workspace details</summary>
+      <div className="overview-grid"><ListPanel name="Recent activity" to={user.role==='ADMIN'?'audit':'movements'}>{d.activity.slice(0,5).map((a,i)=><div key={i}><Activity size={15}/>{describe(a.action)}<small>{String(a.created_at).slice(0,10)}</small></div>)}</ListPanel>
+        <section className="sm-panel"><PanelHead title="Next actions"/>
+          {d.lowStock>0&&<Link className="notice" to="/app/recommendations">Review restock suggestions →</Link>}
+          {d.pending>0&&<Link className="notice" to="/app/procurement">Review pending purchases →</Link>}
+          <Link className="notice" to={d.activeOrders?'/app/orders':'/app/products'}>{d.activeOrders?'Check active orders':'Review inventory'} →</Link>
+        </section></div>
+    </details>
+    {!user.demo&&user.role==='ADMIN'&&(!d.productCount||!d.warehouses.length||!d.suppliers||!d.recent.length)&&<QuickStart data={d} user={user}/>}
     <RecordDrawer locations={locations} module="warehouses" record={selected} close={()=>set(null)}/>
   </>
 }
