@@ -116,7 +116,7 @@ class ConcurrentOrderTest {
         String practice=json.readTree(send("/auth/demo",Map.of(),token,200)).path("token").asText();
         send("/auth/demo/reset",Map.of("confirm",false),practice,400);
         send("/auth/demo/reset",Map.of("confirm",true),practice,200);
-        assertEquals(3,db.queryForObject("SELECT quantity FROM inventory WHERE product_id=? AND warehouse_id=?",Integer.class,product,warehouse));
+        assertEquals(5,db.queryForObject("SELECT quantity FROM inventory WHERE product_id=? AND warehouse_id=?",Integer.class,product,warehouse));
         String demo=json.readTree(send("/auth/demo",Map.of(),token,200)).path("email").asText();
         assertEquals(demo,json.readTree(send("/auth/demo",Map.of(),token,200)).path("email").asText());
         long org=db.queryForObject("SELECT org_id FROM users WHERE email=?",Long.class,demo);

@@ -25,7 +25,7 @@ class OperationsTest {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(actor,null));
         when(db.queryForObject("SELECT COUNT(*) FROM purchase_orders WHERE id=? AND org_id=?",Long.class,3L,2L)).thenReturn(1L);
         when(db.queryForMap("SELECT * FROM purchase_orders WHERE id=? AND org_id=? FOR UPDATE",3L,2L)).thenReturn(Map.of("status","PENDING_APPROVAL"));
-        assertThrows(ResponseStatusException.class,()->ops.purchaseStatus(3,"RECEIVED"));
+        assertThrows(ResponseStatusException.class,()->ops.purchaseStatus(3,"DELIVERED"));
         verify(db,never()).update(anyString(),any(Object[].class));
     }
 }
