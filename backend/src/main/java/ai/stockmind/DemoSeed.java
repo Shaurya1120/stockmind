@@ -51,7 +51,7 @@ public class DemoSeed {
     private void populate(long org) {
         var now=LocalDateTime.now();
         List<Long> warehouses=new ArrayList<>(),products=new ArrayList<>(),suppliers=new ArrayList<>(),customers=new ArrayList<>();
-        String[] cities={"Mumbai","Bengaluru","Delhi"};
+        String[] cities={"Mumbai","Bengaluru"};
         for(String city:cities) {
             db.update("INSERT INTO warehouses(org_id,name,location,capacity) VALUES(?,?,?,?)",org,city+" Distribution",city,3000);
             warehouses.add(id());
@@ -60,18 +60,21 @@ public class DemoSeed {
         String[] names={"Wireless Headphones","USB-C Dock","Mechanical Keyboard","Portable SSD","Studio Monitor","Power Bank","Wireless Mouse","HD Webcam","Earphones","Router","Camera","Laptop","Tablet","Smartwatch","Bluetooth Speaker","Microphone","Portable SSD Pro","Wireless Mouse Mini","USB-C Dock Max","Wireless Headphones Lite"};
         String[] categories={"Audio","Connectivity","Peripherals","Storage","Displays","Power","Peripherals","Video","Audio","Connectivity","Video","Computers","Computers","Wearables","Audio","Audio","Storage","Peripherals","Connectivity","Audio"};
         int[] costs={2200,1500,3100,4400,11500,950,760,1850,520,3100,29900,48000,18600,4200,2450,3800,6800,620,2700,1200};
+        names=Arrays.copyOf(names,10);
+        categories=Arrays.copyOf(categories,10);
+        costs=Arrays.copyOf(costs,10);
         List<Object[]> quotes=new ArrayList<>(),balances=new ArrayList<>(),items=new ArrayList<>(),audit=new ArrayList<>();
         for(int i=0;i<names.length;i++){
             db.update("INSERT INTO products(org_id,sku,name,category,cost,price,threshold_qty) VALUES(?,?,?,?,?,?,?)",org,"NS-"+(1001+i),names[i],categories[i],costs[i],costs[i]*1.3,24);
             products.add(id());
-            for(int j=0;j<3;j++)balances.add(new Object[]{org,products.get(i),warehouses.get(j),i%5==0?6+j:40+(i*31+j*47)%150});
+            for(int j=0;j<warehouses.size();j++)balances.add(new Object[]{org,products.get(i),warehouses.get(j),i%5==0?6+j:40+(i*31+j*47)%150});
         }
         db.batchUpdate("INSERT INTO inventory(org_id,product_id,warehouse_id,quantity,reserved) VALUES(?,?,?,?,0)",balances);
-        for(String name:List.of("Arden Audio","Vista Digital","Kite Systems","Atlas Devices","Beacon Tech")){
+        for(String name:List.of("Arden Audio","Vista Digital","Kite Systems")){
             int i=suppliers.size();
             db.update("INSERT INTO suppliers(org_id,name,email,lead_days,reliability,fulfillment) VALUES(?,?,?,?,?,?)",org,name,"supply"+i+"@example.com",3+i,90+i,92+i);
             suppliers.add(id());
-            for(int j=0;j<names.length;j++)quotes.add(new Object[]{suppliers.get(i),products.get(j),costs[j]+((i+j)%5)*50});
+            for(int j=0;j<names.length;j++)quotes.add(new Object[]{suppliers.get(i),products.get(j),costs[j]+((i+j)%3)*50});
         }
         db.batchUpdate("INSERT INTO supplier_products(supplier_id,product_id,cost,min_qty) VALUES(?,?,?,1)",quotes);
         for(String name:List.of("Orbit Retail","Silverline","Summit Stores","Oak Labs","Delta Mobile","Maple & Co","Lumina","Pulse Retail","Bright Tech","Nova Office")){
@@ -79,22 +82,22 @@ public class DemoSeed {
             customers.add(id());
         }
         // Inventory starts at the desired closing balance. Reconstruct opening stock from signed movements.
-        for(int n=0;n<60;n++){
-            int p=(n*7)%20,q=1+(n*13%9),w=n%3;
-            String status=n<56?"DELIVERED":n==56?"SHIPPED":n==57?"PROCESSING":"CONFIRMED";
-            var date=now.minusDays(Math.max(0,56-n)*75/56);
+        for(int n=0;n<24;n++){
+            int p=(n*7)%products.size(),q=1+(n*13%9),w=n%warehouses.size();
+            String status=n<21?"DELIVERED":n==21?"SHIPPED":n==22?"PROCESSING":"CONFIRMED";
+            var date=now.minusDays(Math.max(0,21-n)*40/21);
             db.update("INSERT INTO orders(org_id,customer_id,warehouse_id,status,total,created_at) VALUES(?,?,?,?,?,?)",org,customers.get(n%10),warehouses.get(w),status,costs[p]*1.3*q,date);
             long order=id();
             items.add(new Object[]{order,products.get(p),q,costs[p]*1.3,costs[p]});
             audit.add(new Object[]{org,"Demo sales","Order #"+order+" "+status,date});
-            if(n>=57)db.update("UPDATE inventory SET reserved=reserved+? WHERE product_id=? AND warehouse_id=?",q,products.get(p),warehouses.get(w));
+            if(n>=22)db.update("UPDATE inventory SET reserved=reserved+? WHERE product_id=? AND warehouse_id=?",q,products.get(p),warehouses.get(w));
         }
         db.batchUpdate("INSERT INTO order_items(order_id,product_id,quantity,unit_price,unit_cost) VALUES(?,?,?,?,?)",items);
-        for(int i=0;i<10;i++){
+        for(int i=0;i<4;i++){
             int p=1+i%4;
-            db.update("INSERT INTO purchase_orders(org_id,supplier_id,warehouse_id,product_id,quantity,unit_cost,status,created_at) VALUES(?,?,?,?,?,?,?,?)",org,suppliers.get(i%5),warehouses.get(i%3),products.get(p),12,costs[p]+((i+p)%5)*50,i<7?"RECEIVED":i==7?"IN_TRANSIT":"PENDING_APPROVAL",now.minusDays(10-i));
+            db.update("INSERT INTO purchase_orders(org_id,supplier_id,warehouse_id,product_id,quantity,unit_cost,status,created_at) VALUES(?,?,?,?,?,?,?,?)",org,suppliers.get(i%suppliers.size()),warehouses.get(i%warehouses.size()),products.get(p),12,costs[p]+((i+p)%3)*50,i<2?"RECEIVED":i==2?"IN_TRANSIT":"PENDING_APPROVAL",now.minusDays(10-i));
         }
-        for(int i=0;i<4;i++)db.update("INSERT INTO transfers(org_id,from_warehouse,to_warehouse,product_id,quantity,status) VALUES(?,?,?,?,5,?)",org,warehouses.get(i%3),warehouses.get((i+1)%3),products.get(i+6),i<3?"RECEIVED":"REQUESTED");
+        for(int i=0;i<2;i++)db.update("INSERT INTO transfers(org_id,from_warehouse,to_warehouse,product_id,quantity,status) VALUES(?,?,?,?,5,?)",org,warehouses.get(i%warehouses.size()),warehouses.get((i+1)%warehouses.size()),products.get(i+6),i==0?"RECEIVED":"REQUESTED");
         db.batchUpdate("INSERT INTO audit_logs(org_id,actor,action,created_at) VALUES(?,?,?,?)",audit);
         String movement="INSERT INTO stock_movements(org_id,inventory_id,delta_qty,reason,created_at) ";
         db.update(movement+"SELECT i.org_id,i.id,-l.quantity,CONCAT('Order #',o.id),o.created_at FROM orders o JOIN order_items l ON l.order_id=o.id JOIN inventory i ON i.product_id=l.product_id AND i.warehouse_id=o.warehouse_id WHERE o.org_id=? AND o.status IN ('DELIVERED','SHIPPED')",org);

@@ -201,6 +201,10 @@ public class Operations {
             case "SHIPPED" -> next.equals("DELIVERED");
             default -> false;
         };
+        // Staff can record an actual delivery directly. The same locked receipt
+        // transaction below updates stock and prevents duplicate receipts.
+        if(next.equals("RECEIVED") && !actor().role().equals("SUPPLIER")
+            && Set.of("PENDING_APPROVAL","APPROVED","SENT","ACCEPTED","IN_TRANSIT").contains(old)) valid=true;
         if(!valid) throw bad("Invalid order transition");
         if(next.equals("CANCELLED") || next.equals("SHIPPED")) {
             for(var item:db.queryForList("SELECT product_id,quantity FROM order_items WHERE order_id=? ORDER BY product_id",id)) {
@@ -249,7 +253,7 @@ public class Operations {
         var q=quotes.get(0);
         if(p.quantity()<((Number)q.get("min_qty")).intValue()) throw bad("Quantity below supplier minimum");
         db.update("INSERT INTO purchase_orders(org_id,supplier_id,warehouse_id,product_id,quantity,unit_cost,status) VALUES(?,?,?,?,?,?,'PENDING_APPROVAL')",actor().org(),p.supplierId(),p.warehouseId(),p.productId(),p.quantity(),q.get("cost"));
-        audit("Purchase submitted for approval");
+        audit("Purchase created");
     }
     public record Transfer(@Min(1) long from,@Min(1) long to,@Min(1) long product,@Min(1) int quantity) {}
     @Transactional public void transfer(Transfer t) {

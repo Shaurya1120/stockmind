@@ -106,6 +106,11 @@ class ConcurrentOrderTest {
             send("/transfers/"+transfer+"/status",Map.of("status",stage),token,200);
         assertEquals(3,db.queryForObject("SELECT quantity FROM inventory WHERE product_id=? AND warehouse_id=?",Integer.class,product,warehouse));
         assertEquals(2,db.queryForObject("SELECT quantity FROM inventory WHERE product_id=? AND warehouse_id=?",Integer.class,product,destination));
+        send("/procurement",Map.of("supplierId",supplier,"warehouseId",warehouse,"productId",product,"quantity",2),token,200);
+        long direct=db.queryForObject("SELECT MAX(id) FROM purchase_orders WHERE product_id=?",Long.class,product);
+        send("/procurement/"+direct+"/status",Map.of("status","RECEIVED"),token,200);
+        send("/procurement/"+direct+"/status",Map.of("status","RECEIVED"),token,200);
+        assertEquals(5,db.queryForObject("SELECT quantity FROM inventory WHERE product_id=? AND warehouse_id=?",Integer.class,product,warehouse));
         send("/auth/demo",Map.of(),null,401);
         send("/auth/demo/reset",Map.of("confirm",true),token,403);
         String practice=json.readTree(send("/auth/demo",Map.of(),token,200)).path("token").asText();
@@ -115,8 +120,10 @@ class ConcurrentOrderTest {
         String demo=json.readTree(send("/auth/demo",Map.of(),token,200)).path("email").asText();
         assertEquals(demo,json.readTree(send("/auth/demo",Map.of(),token,200)).path("email").asText());
         long org=db.queryForObject("SELECT org_id FROM users WHERE email=?",Long.class,demo);
-        assertEquals(20,db.queryForObject("SELECT COUNT(*) FROM products WHERE org_id=?",Integer.class,org));
-        assertEquals(60,db.queryForObject("SELECT COUNT(*) FROM orders WHERE org_id=?",Integer.class,org));
+        assertEquals(10,db.queryForObject("SELECT COUNT(*) FROM products WHERE org_id=?",Integer.class,org));
+        assertEquals(2,db.queryForObject("SELECT COUNT(*) FROM warehouses WHERE org_id=?",Integer.class,org));
+        assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM suppliers WHERE org_id=?",Integer.class,org));
+        assertEquals(24,db.queryForObject("SELECT COUNT(*) FROM orders WHERE org_id=?",Integer.class,org));
         assertTrue(db.queryForList("SELECT i.id FROM inventory i LEFT JOIN stock_movements m ON m.inventory_id=i.id WHERE i.org_id=? GROUP BY i.id,i.quantity HAVING i.quantity<>SUM(m.delta_qty)",org).isEmpty());
         send("/intelligence/schedule",Map.of("enabled",false),token,200);
         send("/intelligence/ask",Map.of("question","What needs stock?"),token,503);

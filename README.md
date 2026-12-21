@@ -1,59 +1,47 @@
 # StockMind AI
 
-An electronics distributor can buy from suppliers, track stock by warehouse, reserve units for customer orders and review restocking suggestions in one workspace. Every purchase requires human approval.
+A simple inventory workspace for an electronics distributor. Track products, take orders, compare suppliers and review stock suggestions.
 
-[Open StockMind](https://stockmind-beta-six.vercel.app) · [Interview guide](INTERVIEW_GUIDE.md) · [API reference](docs/API_REFERENCE.md) · [Production screenshots and checks](docs/workspace/README.md)
+[Open StockMind](https://stockmind-beta-six.vercel.app) · [Interview guide](INTERVIEW_GUIDE.md) · [API reference](docs/API_REFERENCE.md)
 
-![Dashboard with fictional Northstar Electronics records](docs/workspace/overview.png)
+## Five main pages
 
-| Inventory | Warehouses | Orders |
-|---|---|---|
-| ![Inventory](docs/workspace/products.png) | ![Warehouses](docs/workspace/warehouses.png) | ![Orders](docs/workspace/orders.png) |
+- **Dashboard** shows available stock, low stock, pending orders and sales.
+- **Products & Stock** contains the product catalog and a warehouse tab.
+- **Orders** contains orders and a customer tab.
+- **Suppliers & Purchases** compares supplier prices and tracks purchases. Staff confirm receipt to add stock.
+- **AI Assistant** shows stock suggestions and answers questions using workspace data.
 
-| Suppliers & Purchases | Demand & Insights | AI Assistant |
-|---|---|---|
-| ![Suppliers](docs/workspace/suppliers.png) | ![Demand](docs/workspace/forecast.png) | ![Assistant in database mode](docs/workspace/copilot.png) |
+Account settings and logout are at the bottom of the sidebar. Existing links to older pages redirect to the relevant workspace.
 
-## Try a private demo
+## Try the demo
 
-Choose **Sign in → Create a workspace** or sign in with an existing admin account. Go to **Team & Settings → Profile → Open demo workspace**. A separate organization stores fictional records for that admin. Allow extra time for the first request on a sleeping server. Team & Settings → Exit demo restores your original session if it is still valid.
-
-Northstar starts with 20 electronics products, 3 warehouses, 5 suppliers, 10 customers, 60 orders spanning 75 days, 10 purchases and 4 transfers. Opening it again keeps changes. The demo owner can choose **Team & Settings → Reset demo → Reset fictional data** to restore fresh records. Reset retains team logins and is blocked if a supplier login is linked. Normal organizations cannot reset through this endpoint. The history stays dated to initialization and will age out of the 30-day charts. A new admin can start a separate demonstration. No shared demo password or startup seed flag is needed. Upgrades leave previously seeded accounts intact. Review access to any legacy demo accounts before public use.
+Create a workspace or sign in as an admin. Open **Account settings → Open demo workspace**. The private fictional workspace starts with 10 products, two warehouses, three suppliers and 24 orders. Existing demos keep their data until explicitly reset. Reset affects only the demo.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Browser --> Vercel[React and Vite on Vercel]
-  Browser -->|HTTPS and WebSocket| API[Spring Boot on Render]
-  API --> Neon[(PostgreSQL on Neon)]
-  API -->|Optional explanations| Gemini
-```
-
-Spring Security verifies JWTs. Spring transactions protect stock changes. Flyway manages MySQL and PostgreSQL migrations. JDBC handles explicit locks and reporting queries. JPA persists new products. The mobile layout uses tabs and a collapsible menu. Charts load separately from the sign-in page.
+React and Vite run on Vercel. Spring Boot runs on Render and connects to PostgreSQL on Neon. Spring Security verifies JWTs. Database transactions protect stock reservations and receipts. Supplier ranking and stock suggestions use recorded data. Gemini is optional and runs on the backend.
 
 ## Local setup
 
-With Docker Compose, copy `.env.example` to `.env` and set unique `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD` and `JWT_SECRET` values. Use at least 32 random bytes for the signing secret. Run `docker compose up --build` from the root. This starts MySQL, the backend and the frontend. Open [localhost](http://localhost:5173) and [Swagger](http://localhost:8080/swagger-ui.html).
+Install Java 17, Maven, Node 22 and npm. Configure a disposable PostgreSQL or MySQL database, then run `mvn spring-boot:run` in `backend`. In `frontend`, run `npm ci` and `npm run dev`. The Vite development server proxies API requests to port 8080.
 
-For separate processes, install Java 17, Maven 3.9+, Node 22 and npm. Create an empty PostgreSQL or MySQL database. Configure the backend variables below. Run `mvn spring-boot:run` in `backend`, then `npm ci` and `npm run dev` in `frontend`. Use localhost port 5173. Vite proxies the API to port 8080.
+Docker Compose is also available. Copy `.env.example` to `.env`, set unique passwords and a signing secret of at least 32 random bytes, then run `docker compose up --build`.
 
-| Variable | Where and why |
+| Variable | Purpose |
 |---|---|
-| `DB_URL` | Backend JDBC URL or standard Neon PostgreSQL URI including credentials and TLS settings |
-| `DB_USER`, `DB_PASSWORD` | Backend credentials for JDBC URLs |
-| `FLYWAY_LOCATIONS` | Set `classpath:db/postgresql` for PostgreSQL. MySQL uses the default `classpath:db/migration` |
+| `DB_URL` | Backend JDBC URL or Neon PostgreSQL URI |
+| `DB_USER`, `DB_PASSWORD` | Backend database credentials when needed |
+| `FLYWAY_LOCATIONS` | `classpath:db/postgresql` for PostgreSQL |
 | `JWT_SECRET` | Backend signing secret |
-| `FRONTEND_ORIGIN` | Exact frontend origin allowed for HTTP and WebSocket traffic |
-| `PORT` | Backend HTTP port, default 8080 |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional server-side settings. Default model is `gemini-3.8-flash` |
-| `VITE_API_URL` | Vercel build variable pointing to the Render API including `/api/v1` |
-| `VITE_WS_URL` | Optional WebSocket origin. Otherwise derived from the API origin |
+| `FRONTEND_ORIGIN` | Allowed frontend origin |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional backend Gemini configuration |
+| `VITE_API_URL` | Frontend build variable, public API URL ending in `/api/v1` |
 
-For Gemini, open the StockMind web service in Render, choose **Environment**, add `GEMINI_API_KEY` and deploy. Use a model your account can access. Never put the key in Vercel frontend variables. Ask a suggested question and check for a successful `/intelligence/ask` response. The configuration check only checks key presence. With no key, `/intelligence/facts` returns clearly labeled database results. Only enable Gemini when sending the question and selected business facts to Google is appropriate.
+Keep database credentials, JWT secrets and Gemini keys on the backend.
 
-## Verification and deployment
+## Checks and deployment
 
-Run `npm run build` in `frontend`. Run `mvn test` in `backend`. To include integration tests, set `MYSQL_TEST_URL` to a **disposable** JDBC database, `MYSQL_TEST_USER` and `MYSQL_TEST_PASSWORD` to test credentials, and the PostgreSQL Flyway location when applicable. These historical variable names work with either driver. The tests create durable fixtures. CI supplies an isolated PostgreSQL service.
+Run `npm run build` in `frontend` and `mvn test` in `backend`. Integration tests use a disposable database configured through `MYSQL_TEST_URL`, `MYSQL_TEST_USER` and `MYSQL_TEST_PASSWORD` with the matching Flyway location. The GitHub build runs these checks.
 
-Render uses the root Dockerfile and `render.yaml`. Deploy the backend first so Flyway can apply V6. Vercel uses `frontend` as its root with `npm ci`, `npm run build` and `dist`. Check `/api/v1/health` and the authenticated demo flow after rollout. The warehouse cutaway is illustrative. Counts and charts use API data. Module photos, product contact sheet and cutaway are generated local WebP assets.
+Render uses the root Dockerfile and `render.yaml`. Vercel builds the `frontend` directory with `npm ci`, `npm run build` and output `dist`. Check the API health endpoint and sign in after deployment.
