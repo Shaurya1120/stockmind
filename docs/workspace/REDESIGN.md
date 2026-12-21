@@ -16,7 +16,7 @@ Backend code was unchanged. The existing backend test reports show six tests pas
 
 ## Configuration
 
-The frontend needs `VITE_API_URL` pointing to the public API base URL. The backend needs `DB_URL`, `JWT_SECRET` and `FRONTEND_ORIGIN`. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` on the backend for Gemini answers. Without Gemini, the assistant offers clearly labeled database answers.
+The frontend needs `VITE_API_URL` pointing to the public API base URL. The backend needs `DB_URL`, `JWT_SECRET` and `FRONTEND_ORIGIN`. Set `GROQ_API_KEY` and optionally `GROQ_MODEL` on the backend for Groq answers. Without Groq, the assistant offers clearly labeled database answers.
 
 ## Five-minute demonstration
 

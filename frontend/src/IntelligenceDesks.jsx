@@ -27,12 +27,12 @@ export function CopilotDesk({user}){
     {!!history.length&&<div className="ai-new-chat"><button className="sm-button" disabled={busy} onClick={()=>{setHistory([]);setError('');setQuestion('');}}><MessageSquarePlus size={16}/> New conversation</button></div>}
     <div className="sm-copilot-layout assistant">
       <section className="sm-panel sm-chat">
-        <div className="sm-chat-header"><span><Sparkles size={21}/></span><div><strong>StockMind Assistant</strong><small>{configured===null?'Checking connection':configured?'Gemini enabled':'Database answers'}</small></div></div>
-        {configured===false&&<div className="notice">Gemini is off. These answers use your records directly.</div>}
+        <div className="sm-chat-header"><span><Sparkles size={21}/></span><div><strong>StockMind Assistant</strong><small>{configured===null?'Checking connection':configured?'Groq enabled':'Database answers'}</small></div></div>
+        {configured===false&&<div className="notice">AI generation is off. These answers use your records directly.</div>}
         {error&&<div className="sm-error" role="alert">{error} <button onClick={()=>{setError('');setVersion(v=>v+1);}}>Retry</button></div>}
         <div className="sm-chat-content" ref={el=>{if(el)el.scrollTop=el.scrollHeight}}>
           {!history.length?<div className="sm-chat-welcome"><Waves kind="ai"/><h3>What would you like to check?</h3><div className="prompts">{suggestions.slice(0,4).map(q=><button key={q} disabled={configured===null||busy} onClick={()=>ask(q)}>{q}<ArrowRight size={15}/></button>)}</div></div>:
-            history.map((h,i)=><motion.article key={i} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}><div className="sm-question">{h.question}</div><div className="sm-answer"><Sparkles size={16}/><div><strong>{configured?'Gemini · Workspace evidence':'Database result · No AI'}</strong><p>{h.answer}</p>{h.evidence?.length>0&&<><small>From your records</small><ul>{h.evidence.map((e,j)=><li key={j}>{e.split(' · ').map((cell,n)=><span key={n}>{cell}</span>)}</li>)}</ul><Link className="sm-inline" to={'/app/'+(/supplier|quot/i.test(h.question)?'suppliers':/warehouse|space/i.test(h.question)?'warehouses':/stock|reorder/i.test(h.question)?'recommendations':'forecast')}>Explore these records →</Link></>}
+            history.map((h,i)=><motion.article key={i} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}><div className="sm-question">{h.question}</div><div className="sm-answer"><Sparkles size={16}/><div><strong>{configured?'Groq · Workspace evidence':'Database result · No AI'}</strong><p>{h.answer}</p>{h.evidence?.length>0&&<><small>From your records</small><ul>{h.evidence.map((e,j)=><li key={j}>{e.split(' · ').map((cell,n)=><span key={n}>{cell}</span>)}</li>)}</ul><Link className="sm-inline" to={'/app/'+(/supplier|quot/i.test(h.question)?'suppliers':/warehouse|space/i.test(h.question)?'warehouses':/stock|reorder/i.test(h.question)?'recommendations':'forecast')}>Explore these records →</Link></>}
 
             </div></div></motion.article>)}
           {busy&&<p className="thinking" role="status">Checking your records…</p>}

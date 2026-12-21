@@ -31,7 +31,7 @@ class ConcurrentOrderTest {
         r.add("spring.datasource.password",()->System.getenv("MYSQL_TEST_PASSWORD"));
         r.add("stockmind.jwt-secret",()->"integration-test-only-secret-at-least-32-characters");
         r.add("stockmind.demo",()->"false");
-        r.add("stockmind.gemini-key",()->"");
+        r.add("stockmind.groq-key",()->"");
     }
     @Autowired JdbcTemplate db;
     @Autowired Operations ops;

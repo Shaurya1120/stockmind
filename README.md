@@ -30,7 +30,7 @@ Create a workspace or sign in as an admin. Open **Account settings → Open demo
 
 ## Architecture
 
-React and Vite run on Vercel. Spring Boot runs on Render and connects to PostgreSQL on Neon. Spring Security verifies JWTs. Database transactions protect stock reservations and receipts. Supplier ranking and stock suggestions use recorded data. Gemini is optional and runs on the backend.
+React and Vite run on Vercel. Spring Boot runs on Render and connects to PostgreSQL on Neon. Spring Security verifies JWTs. Database transactions protect stock reservations and receipts. Supplier ranking and stock suggestions use recorded data. Groq is optional and runs on the backend.
 
 ## Local setup
 
@@ -45,10 +45,10 @@ Docker Compose is also available. Copy `.env.example` to `.env`, set unique pass
 | `FLYWAY_LOCATIONS` | `classpath:db/postgresql` for PostgreSQL |
 | `JWT_SECRET` | Backend signing secret |
 | `FRONTEND_ORIGIN` | Allowed frontend origin |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional backend Gemini configuration |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Optional backend Groq configuration |
 | `VITE_API_URL` | Frontend build variable, public API URL ending in `/api/v1` |
 
-Keep database credentials, JWT secrets and Gemini keys on the backend.
+Keep database credentials, JWT secrets and Groq keys on the backend.
 
 ## Checks and deployment
 

@@ -32,7 +32,7 @@ Supplier scores combine normalized cost and lead time with reliability and fulfi
 
 The scheduled monitor calculates reorder suggestions hourly when enabled. Administrators can pause it or run a scan manually. Each successful scan records its trigger and number of recommendations. A lock on the organization prevents overlapping scans from creating duplicate pending recommendations. Approval creates a purchase request using the lowest-cost quotation and the warehouse with the least available stock. An administrator must approve the purchase before receipt. Notifications are stored in MySQL and update connected clients over WebSocket.
 
-Copilot sends organization-scoped metrics and the question to Gemini. The service checks the response shape and limits request frequency. The model cannot execute SQL or approve transactions. Gemini requires an API key.
+Copilot sends organization-scoped metrics and the question to Groq. The service checks the response shape and limits request frequency. The model cannot execute SQL or approve transactions. Groq requires an API key.
 
 ## Running and deploying
 

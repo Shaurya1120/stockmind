@@ -9,6 +9,6 @@
 7. Run a stock scan from AI recommendations. Approve a pending recommendation to create a purchase request.
 8. Open Procurement and approve the request. Continue its status through receipt to add stock.
 9. Return to Command center and refresh.
-10. If Gemini is configured, ask Copilot which products need reordering.
+10. If Groq is configured, ask Copilot which products need reordering.
 
 For a technical demonstration, run the opt-in MySQL concurrency test described in the README. Two threads compete for one available unit.

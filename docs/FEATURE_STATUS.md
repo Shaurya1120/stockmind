@@ -14,7 +14,7 @@
 | Supplier quotes and weighted scoring | Implemented |
 | Purchase approval and receipt | Tested, including duplicate receipt |
 | Demand estimates and stock scans | Implemented |
-| Gemini Copilot | Implemented, live API verification pending |
+| Groq Copilot | Implemented, live API verification pending |
 | Unit tests | Tested |
 | MySQL migrations and concurrent orders | Tested on MySQL 8.4.6 |
 | Warehouse assignment restrictions | Not Started |

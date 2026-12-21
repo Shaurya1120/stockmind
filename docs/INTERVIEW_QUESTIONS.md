@@ -69,8 +69,8 @@
 53. **How is reorder quantity calculated?** Lead-time demand and safety stock are reduced by available and incoming stock.
 54. **How are suppliers ranked?** Weighted normalized cost, lead time, reliability and fulfillment form a score.
 55. **What prevents duplicate recommendations?** A scan locks the organization and checks pending records.
-56. **What data reaches Gemini?** The question and scoped metrics are included in the request.
-57. **Can Gemini execute SQL?** No tool execution or model-generated SQL is exposed.
+56. **What data reaches Groq?** The question and scoped metrics are included in the request.
+57. **Can Groq execute SQL?** No tool execution or model-generated SQL is exposed.
 58. **What does the concurrency test check?** Two requests compete for one unit and only one succeeds.
 59. **What is mocked in unit tests?** JdbcTemplate and the product repository are mocked for service tests.
 60. **What does Compose start?** MySQL, the Spring backend and the Nginx frontend.

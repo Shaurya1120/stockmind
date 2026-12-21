@@ -35,4 +35,4 @@ The main frontend changes are in `main.jsx`, `Buying.jsx`, `Guide.jsx`, `DeskVis
 
 ## Configuration and limits
 
-See [environment setup](../../README.md). Set `GEMINI_API_KEY` only on the Render backend and use `GEMINI_MODEL` for an enabled model. Redeploy Render and verify a successful `/api/v1/intelligence/ask` request before demonstrating generated explanations. Live generation, physical barcode hardware, camera capture and a complete CSV import were not verified in this run. The demo reset keeps team logins and refuses to reset when there is a linked supplier account.
+See [environment setup](../../README.md). The current backend uses Groq. Set `GROQ_API_KEY` only on the Render backend and optionally set `GROQ_MODEL` to an enabled model. Redeploy Render and verify a successful `/api/v1/intelligence/ask` request before demonstrating generated explanations. Live generation, physical barcode hardware, camera capture and a complete CSV import were not verified in this run. The demo reset keeps team logins and refuses to reset when there is a linked supplier account.

@@ -34,7 +34,7 @@ All routes use the prefix `/api/v1`. Except health, login and registration, send
 | GET or POST /intelligence/weights | Read or set scoring weights |
 | POST /intelligence/scan | Run stock scan |
 | GET /intelligence/config | Copilot configuration state |
-| POST /intelligence/ask | Ask Gemini |
+| POST /intelligence/ask | Ask Groq |
 | GET or POST /intelligence/schedule | Read or change scheduled scanning |
 | GET /records/automation | Scan history |
 | GET /notifications | Recent notifications |
@@ -61,4 +61,4 @@ Example login body
 {"email":"admin@stockmind.demo","password":"StockMindDemo2026!"}
 ```
 
-Login returns a token, name, email and role. Invalid credentials return 401. Unauthorized operations return 403, missing records 404 and conflicting stock or status changes 409. Gemini configuration failures return 503 and upstream failures 502.
+Login returns a token, name, email and role. Invalid credentials return 401. Unauthorized operations return 403, missing records 404 and conflicting stock or status changes 409. Groq configuration failures return 503 and upstream failures 502.
