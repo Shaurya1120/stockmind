@@ -201,10 +201,6 @@ public class Operations {
             case "SHIPPED" -> next.equals("DELIVERED");
             default -> false;
         };
-        // Staff can record an actual delivery directly. The same locked receipt
-        // transaction below updates stock and prevents duplicate receipts.
-        if(next.equals("RECEIVED") && !actor().role().equals("SUPPLIER")
-            && Set.of("PENDING_APPROVAL","APPROVED","SENT","ACCEPTED","IN_TRANSIT").contains(old)) valid=true;
         if(!valid) throw bad("Invalid order transition");
         if(next.equals("CANCELLED") || next.equals("SHIPPED")) {
             for(var item:db.queryForList("SELECT product_id,quantity FROM order_items WHERE order_id=? ORDER BY product_id",id)) {
@@ -237,6 +233,10 @@ public class Operations {
             case "IN_TRANSIT" -> next.equals("RECEIVED");
             default -> false;
         };
+        // Staff can record an actual delivery directly. The locked receipt
+        // transaction below updates stock and prevents duplicate receipts.
+        if(next.equals("RECEIVED") && !actor().role().equals("SUPPLIER")
+            && Set.of("PENDING_APPROVAL","APPROVED","SENT","ACCEPTED","IN_TRANSIT").contains(old)) valid=true;
         if(!valid) throw bad("Invalid purchase transition");
         if(next.equals("RECEIVED")) {
             db.update("INSERT INTO inventory(org_id,product_id,warehouse_id,quantity,reserved) VALUES(?,?,?,?,0) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity)",actor().org(),row.get("product_id"),row.get("warehouse_id"),row.get("quantity"));
