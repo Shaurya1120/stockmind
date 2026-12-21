@@ -14,6 +14,16 @@ A simple inventory workspace for an electronics distributor. Track products, tak
 
 Account settings and logout are at the bottom of the sidebar. Existing links to older pages redirect to the relevant workspace.
 
+## Screenshots
+
+Live demo views are in [five-page screenshots](docs/workspace/five-page/).
+
+![Dashboard](docs/workspace/five-page/overview.jpg)
+
+![Products and stock](docs/workspace/five-page/products.jpg)
+
+![AI Assistant](docs/workspace/five-page/copilot.jpg)
+
 ## Try the demo
 
 Create a workspace or sign in as an admin. Open **Account settings → Open demo workspace**. The private fictional workspace starts with 10 products, two warehouses, three suppliers and 24 orders. Existing demos keep their data until explicitly reset. Reset affects only the demo.

@@ -12,6 +12,7 @@ const title=s=>s==='PENDING_APPROVAL'?'Waiting for stock':String(s??'').replaceA
 const sum=(rows,key)=>rows.reduce((n,r)=>n+(Number(r[key])||0),0);
 const pct=(a,b)=>b>0?Math.round(a/b*100):0;
 const tooltip={border:'1px solid #dce5eb',borderRadius:10,boxShadow:'0 8px 25px #17324218',fontSize:12};
+const shortMoney=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",notation:"compact",maximumFractionDigits:1});
 const axis={fontSize:11,fill:'#64748b'};
 function Counter({value,currency}){
   const [n,set]=useState(value);
@@ -32,8 +33,8 @@ function PanelHead({eyebrow,title:heading,children}){return <div className="sm-p
 export function RevenueChart({data=[]}){
   return <div className="sm-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:12,right:12,left:0,bottom:0}}>
     <defs><linearGradient id="smRevenue" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#5488c7" stopOpacity=".28"/><stop offset="100%" stopColor="#5488c7" stopOpacity=".02"/></linearGradient></defs>
-    <CartesianGrid vertical={false} stroke="#e3eaf0" strokeDasharray="3 4"/><XAxis minTickGap={22} dataKey="day" tickFormatter={v=>String(v).slice(5,10)} tick={axis} axisLine={false} tickLine={false}/><YAxis width={62} tickFormatter={money} tick={axis} axisLine={false} tickLine={false}/>
-    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area animationDuration={230} isAnimationActive={!matchMedia('(prefers-reduced-motion: reduce)').matches} type="monotone" dataKey="revenue" stroke="#467bb9" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
+    <CartesianGrid vertical={false} stroke="#e3eaf0" strokeDasharray="3 4"/><XAxis minTickGap={22} dataKey="day" tickFormatter={v=>String(v).slice(5,10)} tick={axis} axisLine={false} tickLine={false}/><YAxis width={62} tickFormatter={v=>shortMoney.format(v)} tick={axis} axisLine={false} tickLine={false}/>
+    <Tooltip contentStyle={tooltip} formatter={v=>money(v)}/><Area animationDuration={230} isAnimationActive={!matchMedia('(prefers-reduced-motion: reduce)').matches} type="linear" dataKey="revenue" stroke="#467bb9" strokeWidth={2.5} fill="url(#smRevenue)" name="Revenue"/>
   </AreaChart></ResponsiveContainer></div>;
 }
 

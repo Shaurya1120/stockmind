@@ -61,3 +61,4 @@
   .simple-supplier-list>div {grid-template-columns:1fr 1fr}
   .ai-welcome img {width:90px;height:90px}
 }
+@media(max-width:680px){.simple-shell .sm-crumb strong:before{display:none}}
