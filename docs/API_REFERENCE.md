@@ -7,6 +7,10 @@ All routes use the prefix `/api/v1`. Except health, login and registration, send
 | GET /health | Health response |
 | POST /auth/register | Create organization and administrator |
 | POST /auth/login | Return token and user details |
+| POST /auth/demo | Open or create the signed-in admin’s private fictional organization |
+| POST /auth/demo/reset | Replace practice records with fresh sample data. Requires the demo owner's token and JSON `{"confirm":true}`. Preserves team users. Linked supplier logins block reset. |
+| POST /intelligence/facts | Read-only database report selected by question, with no generative model |
+| GET /details/{kind}/{id} | Order events, product movements or supplier quotations for an authorized workspace |
 | GET /auth/me | Current authenticated actor |
 | GET /dashboard | Organization metrics and sales series |
 | GET /records/{module} | List products, warehouses, orders, customers, suppliers, procurement, transfers, recommendations, movements, users or audit |

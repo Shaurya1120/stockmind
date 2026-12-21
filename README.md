@@ -2,7 +2,7 @@
 
 An electronics distributor can buy from suppliers, track stock by warehouse, reserve units for customer orders and review restocking suggestions in one workspace. Every purchase requires human approval.
 
-[Open StockMind](https://stockmind-beta-six.vercel.app) · [Interview guide](INTERVIEW_GUIDE.md) · [API reference](docs/API_REFERENCE.md)
+[Open StockMind](https://stockmind-beta-six.vercel.app) · [Interview guide](INTERVIEW_GUIDE.md) · [API reference](docs/API_REFERENCE.md) · [Production screenshots and checks](docs/workspace/README.md)
 
 ![Dashboard with fictional Northstar Electronics records](docs/workspace/overview.png)
 
